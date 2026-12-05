@@ -346,4 +346,12 @@ La aplicación expone una API REST bajo la ruta `/api/v1` documentada interactiv
   - `PATCH /api/v1/cajeros/{id}/alta`: Reactivación lógica del cajero y rehabilitación de sus credenciales de acceso.
   - `DELETE /api/v1/cajeros/{id}`: Eliminación física del registro de cajero en la base de datos.
 
+##### Gestión y consulta de Categorías de Cocinero
+- **Endpoints disponibles:**
+  - `GET /api/v1/categorias-cocinero`: Listado completo de categorías gastronómicas disponibles (útil para obtener los IDs válidos al dar de alta un cocinero).
+  - `GET /api/v1/categorias-cocinero/{id}`: Detalle de una categoría según su ID único.
+  - `POST /api/v1/categorias-cocinero`: Alta de una nueva categoría validando unicidad de nombre. Ejemplo de payload: `{"nombre": "Chef Ejecutivo"}`.
+  - `PUT /api/v1/categorias-cocinero/{id}`: Modificación del nombre de una categoría existente.
+  - `DELETE /api/v1/categorias-cocinero/{id}`: Eliminación física de una categoría. Si tiene cocineros asociados, rechaza la operación con `400 Bad Request` y un mensaje controlado.
+
 
