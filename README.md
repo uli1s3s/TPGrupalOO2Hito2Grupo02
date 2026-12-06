@@ -354,4 +354,18 @@ La aplicación expone una API REST bajo la ruta `/api/v1` documentada interactiv
   - `PUT /api/v1/categorias-cocinero/{id}`: Modificación del nombre de una categoría existente.
   - `DELETE /api/v1/categorias-cocinero/{id}`: Eliminación física de una categoría. Si tiene cocineros asociados, rechaza la operación con `400 Bad Request` y un mensaje controlado.
 
+##### Consulta unificada de Personal (Cocineros y Cajeros)
+- **Endpoint GET con Filtros:** `GET /api/v1/personal/filtrar`
+  - **Descripción:** Permite consultar y filtrar de forma unificada entre cocineros y cajeros mediante Query Parameters combinables (todos opcionales).
+  - **Parámetros de búsqueda disponibles:**
+    - `busqueda` (*String*, opcional): Búsqueda parcial insensible a mayúsculas/minúsculas sobre nombre, apellido o DNI.
+    - `tipo` (*String*, opcional): Filtra por tipo de empleado (`COCINERO`, `CAJERO` o `TODOS`).
+    - `activo` (*Boolean*, opcional): Filtra por estado de actividad laboral (`true` para activos, `false` para inactivos).
+    - `sueldoMinimo` (*Double*, opcional): Filtra empleados con sueldo base mayor o igual al valor indicado.
+    - `idCategoria` (*Long*, opcional): Filtra cocineros pertenecientes a una categoría específica.
+    - `turno` (*String*, opcional): Filtra cajeros pertenecientes a un turno (`MAÑANA`, `TARDE` o `NOCHE`).
+- **Otros Endpoints GET de Personal:**
+  - `GET /api/v1/personal`: Listado unificado de cocineros y cajeros. Admite el parámetro opcional `soloActivos` (*Boolean*, por defecto `false`).
+  - `GET /api/v1/personal/{id}`: Retorna el detalle de un empleado (cocinero o cajero) según su ID único (`404` si no existe).
+
 
