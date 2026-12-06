@@ -88,6 +88,67 @@ public class EmpleadoService implements IEmpleadoService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<AltaEmpleadoDTO> traerTodos() {
+        List<AltaEmpleadoDTO> lista = new ArrayList<>();
+
+        for (Cocinero c : cocineroRepository.findAll()) {
+            lista.add(mapearCocineroADTO(c));
+        }
+
+        for (Cajero ca : cajeroRepository.findAll()) {
+            lista.add(mapearCajeroADTO(ca));
+        }
+
+        return lista;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AltaEmpleadoDTO> filtrarPersonal(String busqueda, String tipo, Boolean activo,
+                                                 Double sueldoMinimo, Long idCategoria, String turno) {
+        return traerTodos().stream()
+                .filter(emp -> {
+                    if (busqueda != null && !busqueda.isBlank()) {
+                        String b = busqueda.trim().toLowerCase();
+                        boolean coincide = emp.getNombre().toLowerCase().contains(b)
+                                || emp.getApellido().toLowerCase().contains(b)
+                                || emp.getDni().toLowerCase().contains(b);
+                        if (!coincide) return false;
+                    }
+
+                    if (tipo != null && !tipo.isBlank() && !tipo.equalsIgnoreCase("TODOS")) {
+                        if (!emp.getTipoEmpleado().equalsIgnoreCase(tipo.trim())) return false;
+                    }
+
+                    if (activo != null && emp.isActivo() != activo) {
+                        return false;
+                    }
+
+                    if (sueldoMinimo != null && emp.getSueldoBase() < sueldoMinimo) {
+                        return false;
+                    }
+
+                    if (idCategoria != null) {
+                        if (!"COCINERO".equalsIgnoreCase(emp.getTipoEmpleado()) || !idCategoria.equals(emp.getIdCategoria())) {
+                            return false;
+                        }
+                    }
+
+                    if (turno != null && !turno.isBlank()) {
+                        if (!"CAJERO".equalsIgnoreCase(emp.getTipoEmpleado())
+                                || emp.getTurno() == null
+                                || !emp.getTurno().equalsIgnoreCase(turno.trim())) {
+                            return false;
+                        }
+                    }
+
+                    return true;
+                })
+                .collect(Collectors.toList());
+    }
+
+    @Override
     @Transactional
     public AltaEmpleadoDTO darDeAltaEmpleado(AltaEmpleadoDTO dto) {
         validarDatosEmpleado(dto);
