@@ -113,15 +113,11 @@ public class CocineroRestController {
             @ApiResponse(responseCode = "400", description = "Solicitud inválida (menor de edad, DNI/email duplicado, categoría no existente o campos obligatorios faltantes)")
     })
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> createCocinero(@Valid @RequestBody CocineroDTO dto) {
+    public ResponseEntity<CocineroDTO> createCocinero(@Valid @RequestBody CocineroDTO dto) {
         // Garantiza que se trate de una inserción nueva autoincrementable y no una modificación accidental
         dto.setIdPersonal(null);
-        try {
-            CocineroDTO creado = cocineroService.insertOrUpdate(dto);
-            return ResponseEntity.status(HttpStatus.CREATED).body(creado);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+        CocineroDTO creado = cocineroService.insertOrUpdate(dto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(creado);
     }
 
     @Operation(
@@ -135,7 +131,7 @@ public class CocineroRestController {
             @ApiResponse(responseCode = "404", description = "Cocinero no encontrado con el ID indicado")
     })
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> updateCocinero(
+    public ResponseEntity<CocineroDTO> updateCocinero(
             @Parameter(description = "Identificador único del cocinero a modificar", example = "1")
             @PathVariable(name = "id") Long id,
             @Valid @RequestBody CocineroDTO dto) {
@@ -143,12 +139,8 @@ public class CocineroRestController {
             return ResponseEntity.notFound().build();
         }
         dto.setIdPersonal(id);
-        try {
-            CocineroDTO actualizado = cocineroService.insertOrUpdate(dto);
-            return ResponseEntity.ok(actualizado);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+        CocineroDTO actualizado = cocineroService.insertOrUpdate(dto);
+        return ResponseEntity.ok(actualizado);
     }
 
     @Operation(

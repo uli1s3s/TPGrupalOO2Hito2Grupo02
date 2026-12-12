@@ -109,14 +109,10 @@ public class CajeroRestController {
             @ApiResponse(responseCode = "400", description = "Solicitud inválida (menor de edad, DNI/email duplicado o campos obligatorios faltantes)")
     })
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> createCajero(@Valid @RequestBody CajeroDTO dto) {
+    public ResponseEntity<CajeroDTO> createCajero(@Valid @RequestBody CajeroDTO dto) {
         dto.setIdPersonal(null);
-        try {
-            CajeroDTO creado = cajeroService.insertOrUpdate(dto);
-            return ResponseEntity.status(HttpStatus.CREATED).body(creado);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+        CajeroDTO creado = cajeroService.insertOrUpdate(dto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(creado);
     }
 
     @Operation(
@@ -130,7 +126,7 @@ public class CajeroRestController {
             @ApiResponse(responseCode = "404", description = "Cajero no encontrado con el ID indicado")
     })
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> updateCajero(
+    public ResponseEntity<CajeroDTO> updateCajero(
             @Parameter(description = "Identificador único del cajero a modificar", example = "1")
             @PathVariable(name = "id") Long id,
             @Valid @RequestBody CajeroDTO dto) {
@@ -138,12 +134,8 @@ public class CajeroRestController {
             return ResponseEntity.notFound().build();
         }
         dto.setIdPersonal(id);
-        try {
-            CajeroDTO actualizado = cajeroService.insertOrUpdate(dto);
-            return ResponseEntity.ok(actualizado);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+        CajeroDTO actualizado = cajeroService.insertOrUpdate(dto);
+        return ResponseEntity.ok(actualizado);
     }
 
     @Operation(
