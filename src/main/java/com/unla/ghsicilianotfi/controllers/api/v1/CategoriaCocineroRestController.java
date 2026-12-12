@@ -70,14 +70,10 @@ public class CategoriaCocineroRestController {
             @ApiResponse(responseCode = "400", description = "Nombre vacío o categoría duplicada")
     })
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> createCategoria(@Valid @RequestBody CategoriaCocineroDTO dto) {
+    public ResponseEntity<CategoriaCocineroDTO> createCategoria(@Valid @RequestBody CategoriaCocineroDTO dto) {
         dto.setIdCategoria(null);
-        try {
-            CategoriaCocineroDTO creada = categoriaCocineroService.insertOrUpdate(dto);
-            return ResponseEntity.status(HttpStatus.CREATED).body(creada);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+        CategoriaCocineroDTO creada = categoriaCocineroService.insertOrUpdate(dto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(creada);
     }
 
     @Operation(
@@ -91,7 +87,7 @@ public class CategoriaCocineroRestController {
             @ApiResponse(responseCode = "404", description = "Categoría no encontrada con el ID indicado")
     })
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> updateCategoria(
+    public ResponseEntity<CategoriaCocineroDTO> updateCategoria(
             @Parameter(description = "Identificador único de la categoría a modificar", example = "1")
             @PathVariable(name = "id") Long id,
             @Valid @RequestBody CategoriaCocineroDTO dto) {
@@ -99,12 +95,8 @@ public class CategoriaCocineroRestController {
             return ResponseEntity.notFound().build();
         }
         dto.setIdCategoria(id);
-        try {
-            CategoriaCocineroDTO actualizada = categoriaCocineroService.insertOrUpdate(dto);
-            return ResponseEntity.ok(actualizada);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+        CategoriaCocineroDTO actualizada = categoriaCocineroService.insertOrUpdate(dto);
+        return ResponseEntity.ok(actualizada);
     }
 
     @Operation(
@@ -117,16 +109,12 @@ public class CategoriaCocineroRestController {
             @ApiResponse(responseCode = "404", description = "Categoría no encontrada")
     })
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteCategoria(
+    public ResponseEntity<String> deleteCategoria(
             @Parameter(description = "Identificador único de la categoría a eliminar", example = "1")
             @PathVariable(name = "id") Long id) {
-        try {
-            if (categoriaCocineroService.remove(id)) {
-                return ResponseEntity.ok("Categoría eliminada con éxito");
-            }
-            return ResponseEntity.notFound().build();
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
+        if (categoriaCocineroService.remove(id)) {
+            return ResponseEntity.ok("Categoría eliminada con éxito");
         }
+        return ResponseEntity.notFound().build();
     }
 }

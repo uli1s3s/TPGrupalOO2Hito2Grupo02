@@ -270,6 +270,13 @@ La aplicación expone una API REST bajo la ruta `/api/v1` documentada interactiv
 - **URL de acceso a Swagger UI:** [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)
 - **Especificación OpenAPI (JSON):** [http://localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs)
 
+### Manejo global de errores (`ApiExceptionHandler`)
+
+Todos los controladores bajo `controllers.api.v1` comparten un `@RestControllerAdvice` que unifica las respuestas JSON de error (`timestamp`, `status`, `error`, `mensaje` y `detalles`):
+
+- `400 Bad Request`: errores de reglas de negocio (`IllegalArgumentException`), validaciones de DTOs (`@Valid`) o JSON mal formado.
+- `409 Conflict`: violaciones de integridad referencial en base de datos (`DataIntegrityViolationException`).
+
 ### Endpoints por Integrante
 
 #### Dylan Thomas Lopez
