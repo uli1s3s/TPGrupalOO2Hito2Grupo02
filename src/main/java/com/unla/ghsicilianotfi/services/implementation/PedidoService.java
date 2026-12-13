@@ -20,6 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
+import java.util.List;
+import java.util.Objects;
+
 @Service
 public class PedidoService {
 
@@ -175,4 +178,75 @@ public class PedidoService {
         // Guarda el pedido y sus detalles mediante CascadeType.ALL
         return pedidoRepository.save(pedido);
     }
+
+
+    // ==========================================
+    // HITO 3 - CONSULTAR PEDIDOS CON 5 FILTROS
+    // ==========================================
+
+    @Transactional(readOnly = true)
+    public List<Pedido> consultarPedidos(
+            Long idPedido,
+            Long idFestival,
+            Long idUnidad,
+            LocalDate desde,
+            LocalDate hasta) {
+
+        // Validar las fechas recibidas
+        if (desde != null
+                && hasta != null
+                && desde.isAfter(hasta)) {
+
+            throw new IllegalArgumentException(
+                    "La fecha inicial no puede ser posterior a la fecha final."
+            );
+        }
+
+        // ======================================
+        // BUSCAR POR ID DE PEDIDO
+        // ======================================
+
+        if (idPedido != null) {
+
+            return pedidoRepository.findById(idPedido)
+                    .filter(pedido ->
+                            idFestival == null
+                                    || Objects.equals(
+                                    pedido.getFestival().getIdFestival(),
+                                    idFestival
+                            )
+                    )
+                    .filter(pedido ->
+                            idUnidad == null
+                                    || Objects.equals(
+                                    pedido.getUnidadVenta().getIdUnidad(),
+                                    idUnidad
+                            )
+                    )
+                    .filter(pedido ->
+                            desde == null
+                                    || !pedido.getFechaPedido().isBefore(desde)
+                    )
+                    .filter(pedido ->
+                            hasta == null
+                                    || !pedido.getFechaPedido().isAfter(hasta)
+                    )
+                    .map(List::of)
+                    .orElseGet(List::of);
+        }
+
+        // ======================================
+        // BUSCAR CON LOS FILTROS GENERALES
+        // ======================================
+
+        return pedidoRepository.buscarPedidos(
+                desde,
+                hasta,
+                idFestival,
+                idUnidad,
+                true,
+                List.of(-1L)
+        );
+    }
+
 }
