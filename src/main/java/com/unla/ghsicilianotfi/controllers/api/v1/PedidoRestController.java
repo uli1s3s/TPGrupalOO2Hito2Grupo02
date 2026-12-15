@@ -366,6 +366,145 @@ public class PedidoRestController {
         return ResponseEntity.ok(respuesta);
     }
 
+
+    // ==========================================
+    // GET - CONSULTAR PEDIDOS POR PLATO
+    // ==========================================
+
+    @Operation(
+            summary = "Consultar pedidos por plato",
+            description = "Obtiene los pedidos que contienen un plato "
+                    + "determinado. Permite filtrar adicionalmente "
+                    + "por festival y unidad de venta."
+    )
+    @ApiResponses(value = {
+
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Consulta realizada correctamente",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            array = @ArraySchema(
+                                    schema = @Schema(
+                                            implementation = PedidoRespuesta.class
+                                    )
+                            ),
+                            examples = @ExampleObject(
+                                    name = "Pedidos que contienen un plato",
+                                    value = """
+                                            [
+                                              {
+                                                "idPedido": 204,
+                                                "fechaPedido": "2026-11-24",
+                                                "idFestival": 2,
+                                                "idUnidad": 6,
+                                                "detalles": [
+                                                  {
+                                                    "idPlato": 11,
+                                                    "nombrePlato": "Pizza muzzarella",
+                                                    "cantidad": 20,
+                                                    "precioUnitario": 11000,
+                                                    "subtotal": 220000
+                                                  }
+                                                ],
+                                                "total": 220000
+                                              }
+                                            ]
+                                            """
+                            )
+                    )
+            ),
+
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Identificadores de búsqueda inválidos",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            examples = @ExampleObject(
+                                    value = """
+                                            {
+                                              "timestamp": "2026-12-15T17:30:00",
+                                              "status": 400,
+                                              "error": "Bad Request",
+                                              "mensaje": "Debe indicar un ID de plato válido."
+                                            }
+                                            """
+                            )
+                    )
+            ),
+
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "No se encontraron pedidos para el plato y los filtros indicados"
+            ),
+
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Error interno del servidor"
+            )
+    })
+    @GetMapping(
+            value = "/por-plato",
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> consultarPorPlato(
+
+            @Parameter(
+                    description = "ID del plato que debe contener el pedido",
+                    example = "11",
+                    required = true
+            )
+            @RequestParam(name = "idPlato")
+            Long idPlato,
+
+            @Parameter(
+                    description = "ID del festival (opcional)",
+                    example = "2"
+            )
+            @RequestParam(name = "idFestival", required = false)
+            Long idFestival,
+
+            @Parameter(
+                    description = "ID de la unidad de venta (opcional)",
+                    example = "6"
+            )
+            @RequestParam(name = "idUnidad", required = false)
+            Long idUnidad) {
+
+        // Obtener pedidos mediante la capa de servicio
+        List<Pedido> pedidos = pedidoService.consultarPedidosPorPlato(
+                idPlato,
+                idFestival,
+                idUnidad
+        );
+
+// Si no encontramos pedidos, devolver 404
+        if (pedidos.isEmpty()) {
+
+            Map<String, Object> error = new LinkedHashMap<>();
+
+            error.put("timestamp", LocalDateTime.now());
+            error.put("status", HttpStatus.NOT_FOUND.value());
+            error.put("error", HttpStatus.NOT_FOUND.getReasonPhrase());
+            error.put(
+                    "mensaje",
+                    "No se encontraron pedidos que contengan el plato "
+                            + idPlato + " con los filtros indicados."
+            );
+
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+        }
+
+// Convertir los pedidos encontrados a DTO
+        List<PedidoRespuesta> respuesta = pedidos.stream()
+                .map(this::convertirRespuesta)
+                .toList();
+
+        return ResponseEntity.ok(respuesta);
+    }
+
+
     // ==========================================
     // CONVERTIR PEDIDO A DTO
     // ==========================================
