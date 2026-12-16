@@ -226,11 +226,15 @@ public class CocineroService implements ICocineroService {
     @Override
     @Transactional
     public boolean remove(Long id) {
-        if (cocineroRepository.existsById(id)) {
-            cocineroRepository.deleteById(id);
+        return cocineroRepository.findById(id).map(cocinero -> {
+            Usuario usuario = cocinero.getCredenciales();
+            cocineroRepository.delete(cocinero);
+            cocineroRepository.flush();
+            if (usuario != null) {
+                usuarioRepository.delete(usuario);
+            }
             return true;
-        }
-        return false;
+        }).orElse(false);
     }
 
     private CocineroDTO toDTO(Cocinero cocinero) {
