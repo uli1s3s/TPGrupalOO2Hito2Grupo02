@@ -1,0 +1,85 @@
+package com.unla.ghsicilianotfi.controllers.api.v1;
+
+import com.unla.ghsicilianotfi.dtos.CostoFestivalFormDTO;
+import com.unla.ghsicilianotfi.dtos.FestivalFormDTO;
+import com.unla.ghsicilianotfi.entities.TipoCostoFestival;
+import com.unla.ghsicilianotfi.entities.TipoUnidadAplicable;
+import com.unla.ghsicilianotfi.services.IFestivalService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class FestivalRestControllerTest {
+
+    private IFestivalService festivalService;
+    private FestivalRestController controller;
+
+    @BeforeEach
+    void setUp() {
+        festivalService = mock(IFestivalService.class);
+        controller = new FestivalRestController(festivalService);
+    }
+
+    @Test
+    void crearFestivalIgnoraIdAutogeneradoYDevuelveCreated() {
+        FestivalFormDTO request = new FestivalFormDTO();
+        request.setIdFestival(99L);
+        request.setNombre("Festival de prueba");
+        request.setTemporada("2026");
+        request.setIdUnidades(List.of());
+
+        CostoFestivalFormDTO costo = new CostoFestivalFormDTO();
+        costo.setTipoCosto(TipoCostoFestival.POR_SUPERFICIE);
+        costo.setTipoUnidadAplicable(TipoUnidadAplicable.TODAS);
+        costo.setMonto(new BigDecimal("1500.00"));
+        costo.setAplicar(true);
+        request.setCostos(List.of(costo));
+
+        when(festivalService.guardar(any(FestivalFormDTO.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        ResponseEntity<FestivalFormDTO> response = controller.crearFestival(request);
+
+        ArgumentCaptor<FestivalFormDTO> datosCaptor = ArgumentCaptor.forClass(FestivalFormDTO.class);
+        verify(festivalService).guardar(datosCaptor.capture());
+        FestivalFormDTO datosEnviados = datosCaptor.getValue();
+
+        assertEquals(HttpStatus.CREATED, response.getStatusCode());
+        assertNull(datosEnviados.getIdFestival());
+        assertEquals(List.of(), datosEnviados.getIdUnidades());
+        assertTrue(datosEnviados.getCostos().get(0).isAplicar());
+        assertEquals(TipoCostoFestival.POR_SUPERFICIE, datosEnviados.getCostos().get(0).getTipoCosto());
+    }
+
+    @Test
+    void desactivarFestivalDevuelveOkCuandoElServicioLoDesactiva() {
+        when(festivalService.desactivar(7L)).thenReturn(true);
+
+        ResponseEntity<String> response = controller.desactivarFestival(7L);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("Festival desactivado correctamente", response.getBody());
+    }
+
+    @Test
+    void desactivarFestivalDevuelveNotFoundCuandoNoExiste() {
+        when(festivalService.desactivar(7L)).thenReturn(false);
+
+        ResponseEntity<String> response = controller.desactivarFestival(7L);
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+    }
+}

@@ -18,5 +18,7 @@ public interface IFestivalService {
 
     FestivalFormDTO guardar(FestivalFormDTO datos);
 
+    boolean desactivar(Long id);
+
     boolean eliminar(Long id);
 }
