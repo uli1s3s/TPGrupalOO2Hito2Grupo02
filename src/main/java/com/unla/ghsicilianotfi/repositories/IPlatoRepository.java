@@ -58,4 +58,28 @@ public interface IPlatoRepository extends JpaRepository<Plato, Long> {
             """)
     List<PlatoEstrellaDTO> buscarPlatosMasVendidosPorUnidad(
             @Param("idsUnidades") Set<Long> idsUnidades);
+
+    // ==========================================
+    // HITO 3 - BUSCAR PLATOS CON FILTROS
+    // ==========================================
+
+    @Query("""
+            SELECT plato
+            FROM Plato plato
+            JOIN FETCH plato.unidadVenta unidad
+            WHERE (:idPlato IS NULL OR plato.idPlato = :idPlato)
+              AND (:nombre IS NULL OR LOWER(plato.nombre)
+                   LIKE LOWER(CONCAT('%', :nombre, '%')))
+              AND (:idUnidad IS NULL OR unidad.idUnidad = :idUnidad)
+              AND (:activo IS NULL OR plato.activo = :activo)
+              AND (:precioMaximo IS NULL OR plato.precioVenta <= :precioMaximo)
+            ORDER BY plato.nombre ASC
+            """)
+    List<Plato> buscarPlatosApi(
+            @Param("idPlato") Long idPlato,
+            @Param("nombre") String nombre,
+            @Param("idUnidad") Long idUnidad,
+            @Param("activo") Boolean activo,
+            @Param("precioMaximo") Double precioMaximo
+    );
 }

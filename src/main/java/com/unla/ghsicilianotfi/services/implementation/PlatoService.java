@@ -189,4 +189,53 @@ public class PlatoService implements IPlatoService {
                 facturacionTotal.subtract(costoTotal),
                 Boolean.TRUE.equals(plato.getActivo()));
     }
+
+    // ==========================================
+    // HITO 3 - CONSULTAR PLATOS
+    // ==========================================
+
+    @Transactional(readOnly = true)
+    public List<PlatoFormDTO> consultarPlatosApi(
+            Long idPlato,
+            String nombre,
+            Long idUnidad,
+            Boolean activo,
+            Double precioMaximo) {
+
+        if (idPlato != null && idPlato <= 0) {
+            throw new IllegalArgumentException(
+                    "El ID del plato debe ser positivo."
+            );
+        }
+
+        if (idUnidad != null && idUnidad <= 0) {
+            throw new IllegalArgumentException(
+                    "El ID de la unidad debe ser positivo."
+            );
+        }
+
+        if (precioMaximo != null
+                && (!Double.isFinite(precioMaximo)
+                || precioMaximo < 0)) {
+            throw new IllegalArgumentException(
+                    "El precio máximo debe ser un valor válido."
+            );
+        }
+
+        if (nombre != null) {
+            nombre = nombre.trim();
+
+            if (nombre.isEmpty()) {
+                nombre = null;
+            }
+        }
+
+        return platoRepository.buscarPlatosApi(
+                idPlato,
+                nombre,
+                idUnidad,
+                activo,
+                precioMaximo
+        ).stream().map(this::toDTO).toList();
+    }
 }
