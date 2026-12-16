@@ -249,4 +249,59 @@ public class PedidoService {
         );
     }
 
+
+    // ==========================================
+    // HITO 3 - CONSULTAR PEDIDOS POR PLATO
+    // ==========================================
+
+    @Transactional(readOnly = true)
+    public List<Pedido> consultarPedidosPorPlato(
+            Long idPlato,
+            Long idFestival,
+            Long idUnidad) {
+
+        // Validar el ID del plato
+        if (idPlato == null || idPlato <= 0) {
+            throw new IllegalArgumentException(
+                    "Debe indicar un ID de plato válido."
+            );
+        }
+
+        // Validar los filtros opcionales
+        if (idFestival != null && idFestival <= 0) {
+            throw new IllegalArgumentException(
+                    "El ID del festival debe ser positivo."
+            );
+        }
+
+        if (idUnidad != null && idUnidad <= 0) {
+            throw new IllegalArgumentException(
+                    "El ID de la unidad debe ser positivo."
+            );
+        }
+
+        // Reutilizar la consulta existente de pedidos
+        List<Pedido> pedidos = consultarPedidos(
+                null,
+                idFestival,
+                idUnidad,
+                null,
+                null
+        );
+
+        // Conservar únicamente los pedidos que contienen el plato
+        return pedidos.stream()
+                .filter(pedido ->
+                        pedido.getDetalles().stream()
+                                .anyMatch(detalle ->
+                                        detalle.getPlato() != null
+                                                && idPlato.equals(
+                                                detalle.getPlato().getIdPlato()
+                                        )
+                                )
+                )
+                .toList();
+    }
+
+
 }
