@@ -11,6 +11,11 @@ import com.unla.ghsicilianotfi.services.IUnidadVentaService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.LinkedHashMap;
@@ -25,6 +30,9 @@ public class PlatoService implements IPlatoService {
 
     private final IPlatoRepository platoRepository;
     private final IUnidadVentaService unidadVentaService;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     public PlatoService(IPlatoRepository platoRepository,
                         IUnidadVentaService unidadVentaService) {
@@ -238,4 +246,155 @@ public class PlatoService implements IPlatoService {
                 precioMaximo
         ).stream().map(this::toDTO).toList();
     }
+
+
+    // ==========================================
+    // HITO 3 - POST: CREAR PLATO
+    // ==========================================
+
+    @Transactional
+    public PlatoFormDTO crearPlatoApi(PlatoFormDTO datos) {
+
+        validar(datos);
+
+        UnidadVenta unidad = buscarUnidadApi(datos.getIdUnidad());
+
+        Plato plato = new Plato();
+        plato.setNombre(datos.getNombre().trim());
+        plato.setPrecioVenta(datos.getPrecioVenta().doubleValue());
+        plato.setCostoProduccion(datos.getCostoProduccion().doubleValue());
+        plato.setUnidadVenta(unidad);
+        plato.setActivo(true);
+
+        return toDTO(platoRepository.save(plato));
+    }
+
+    // ==========================================
+    // HITO 3 - PUT: ACTUALIZAR PLATO
+    // ==========================================
+
+    @Transactional
+    public PlatoFormDTO actualizarPlatoApi(
+            Long idPlato,
+            PlatoFormDTO datos) {
+
+        validarIdApi(idPlato);
+        validar(datos);
+
+        Plato plato = platoRepository.findById(idPlato)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "No existe el plato con ID " + idPlato
+                ));
+
+        UnidadVenta unidad = buscarUnidadApi(datos.getIdUnidad());
+
+        boolean cambioDeUnidad =
+                plato.getUnidadVenta() == null
+                        || !plato.getUnidadVenta().getIdUnidad()
+                        .equals(unidad.getIdUnidad());
+
+        // No trasladar a otra unidad un plato con ventas históricas.
+        if (cambioDeUnidad
+                && platoRepository.contarDetallesPorPlato(idPlato) > 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "No se puede cambiar de unidad un plato "
+                            + "que tiene pedidos registrados."
+            );
+        }
+
+        plato.setNombre(datos.getNombre().trim());
+        plato.setPrecioVenta(datos.getPrecioVenta().doubleValue());
+        plato.setCostoProduccion(datos.getCostoProduccion().doubleValue());
+        plato.setUnidadVenta(unidad);
+
+        // PUT conserva el estado activo/inactivo actual.
+        return toDTO(platoRepository.save(plato));
+    }
+
+    // ==========================================
+    // HITO 3 - PATCH: ACTIVAR / DESACTIVAR
+    // ==========================================
+
+    @Transactional
+    public PlatoFormDTO cambiarEstadoPlatoApi(
+            Long idPlato,
+            boolean activo) {
+
+        validarIdApi(idPlato);
+
+        Plato plato = platoRepository.findById(idPlato)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "No existe el plato con ID " + idPlato
+                ));
+
+        plato.setActivo(activo);
+
+        return toDTO(platoRepository.save(plato));
+    }
+
+    // ==========================================
+    // HITO 3 - DELETE: ELIMINAR PLATO
+    // ==========================================
+
+    @Transactional
+    public void eliminarPlatoApi(Long idPlato) {
+
+        validarIdApi(idPlato);
+
+        Plato plato = platoRepository.findById(idPlato)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "No existe el plato con ID " + idPlato
+                ));
+
+        if (platoRepository.contarDetallesPorPlato(idPlato) > 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "El plato tiene pedidos históricos. "
+                            + "Desactivalo mediante PATCH en lugar de eliminarlo."
+            );
+        }
+
+        platoRepository.delete(plato);
+        platoRepository.flush();
+    }
+
+    // ==========================================
+    // VALIDACIONES AUXILIARES
+    // ==========================================
+
+    private void validarIdApi(Long idPlato) {
+        if (idPlato == null || idPlato <= 0) {
+            throw new IllegalArgumentException(
+                    "El ID del plato debe ser positivo."
+            );
+        }
+    }
+
+    private UnidadVenta buscarUnidadApi(Long idUnidad) {
+
+        if (idUnidad == null || idUnidad <= 0) {
+            throw new IllegalArgumentException(
+                    "Debe indicar una unidad de venta válida."
+            );
+        }
+
+        UnidadVenta unidad = entityManager.find(
+                UnidadVenta.class,
+                idUnidad
+        );
+
+        if (unidad == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "No existe la unidad de venta con ID " + idUnidad
+            );
+        }
+
+        return unidad;
+    }
+
 }

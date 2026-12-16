@@ -82,4 +82,17 @@ public interface IPlatoRepository extends JpaRepository<Plato, Long> {
             @Param("activo") Boolean activo,
             @Param("precioMaximo") Double precioMaximo
     );
+
+
+    // HITO 3 - Verificar si un plato tiene pedidos históricos
+
+    @Query("""
+            SELECT COUNT(detalle)
+            FROM DetallePedido detalle
+            WHERE detalle.plato.idPlato = :idPlato
+            """)
+    long contarDetallesPorPlato(
+            @Param("idPlato") Long idPlato
+    );
+
 }
