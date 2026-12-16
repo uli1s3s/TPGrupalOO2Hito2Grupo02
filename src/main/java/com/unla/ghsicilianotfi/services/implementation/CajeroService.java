@@ -195,11 +195,15 @@ public class CajeroService implements ICajeroService {
     @Override
     @Transactional
     public boolean remove(Long id) {
-        if (cajeroRepository.existsById(id)) {
-            cajeroRepository.deleteById(id);
+        return cajeroRepository.findById(id).map(cajero -> {
+            Usuario usuario = cajero.getCredenciales();
+            cajeroRepository.delete(cajero);
+            cajeroRepository.flush();
+            if (usuario != null) {
+                usuarioRepository.delete(usuario);
+            }
             return true;
-        }
-        return false;
+        }).orElse(false);
     }
 
     private CajeroDTO toDTO(Cajero cajero) {
