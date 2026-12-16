@@ -137,6 +137,22 @@ public class FestivalService implements IFestivalService {
 
     @Override
     @Transactional
+    public boolean desactivar(Long id) {
+        Optional<Festival> resultado = festivalRepository.findById(id);
+        if (resultado.isEmpty()) {
+            return false;
+        }
+        Festival festival = resultado.get();
+        if (!festival.isActivo()) {
+            throw new IllegalArgumentException("El festival ya se encuentra inactivo");
+        }
+        festival.setActivo(false);
+        festivalRepository.save(festival);
+        return true;
+    }
+
+    @Override
+    @Transactional
     public boolean eliminar(Long id) {
         Optional<Festival> resultado = festivalRepository.findById(id);
         if (resultado.isEmpty() || !resultado.get().getPedidos().isEmpty()) {

@@ -16,10 +16,14 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -165,6 +169,43 @@ class FestivalServiceTest {
         assertEquals("Festival de prueba", resultado.get(0).getNombre());
         assertEquals(12500.50, resultado.get(0).getFacturacion(), 0.001);
         verify(festivalRepository).findFacturacionPorFestival();
+    }
+
+    @Test
+    void desactivarFestivalActivoLoMarcaInactivo() {
+        Festival festival = new Festival();
+        festival.setIdFestival(7L);
+        festival.setActivo(true);
+        when(festivalRepository.findById(7L)).thenReturn(Optional.of(festival));
+        when(festivalRepository.save(festival)).thenReturn(festival);
+
+        assertTrue(festivalService.desactivar(7L));
+        assertFalse(festival.isActivo());
+        verify(festivalRepository).save(festival);
+    }
+
+    @Test
+    void desactivarFestivalInactivoRechazaLaOperacion() {
+        Festival festival = new Festival();
+        festival.setIdFestival(7L);
+        festival.setActivo(false);
+        when(festivalRepository.findById(7L)).thenReturn(Optional.of(festival));
+
+        IllegalArgumentException error = assertThrows(
+                IllegalArgumentException.class,
+                () -> festivalService.desactivar(7L));
+
+        assertEquals("El festival ya se encuentra inactivo", error.getMessage());
+        verify(festivalRepository, never()).save(any(Festival.class));
+    }
+
+    @Test
+    void desactivarFestivalInexistenteDevuelveFalse() {
+        when(festivalRepository.findById(7L)).thenReturn(Optional.empty());
+
+        assertFalse(festivalService.desactivar(7L));
+
+        verify(festivalRepository, never()).save(any(Festival.class));
     }
 
     private FestivalFormDTO festivalValido() {
