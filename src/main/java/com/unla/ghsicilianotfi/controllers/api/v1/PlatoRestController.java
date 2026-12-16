@@ -22,7 +22,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -51,9 +50,6 @@ public class PlatoRestController {
     // ==========================================
     // EJEMPLOS PARA SWAGGER
     // ==========================================
-
-    // Estos ejemplos son ilustrativos.
-    // No modifican las respuestas reales de la API.
 
     private static final String EJEMPLO_PLATO = """
             {
@@ -112,8 +108,7 @@ public class PlatoRestController {
                     + "Permite combinar hasta cinco filtros opcionales: "
                     + "ID, nombre, unidad de venta, estado y precio máximo."
     )
-    @ApiResponses(value = {
-
+    @ApiResponses({
             @ApiResponse(
                     responseCode = "200",
                     description = "Consulta realizada correctamente",
@@ -130,13 +125,11 @@ public class PlatoRestController {
                             )
                     )
             ),
-
             @ApiResponse(
                     responseCode = "400",
                     description = "Parámetros de consulta inválidos",
                     content = @Content
             ),
-
             @ApiResponse(
                     responseCode = "404",
                     description = "Plato no encontrado para el ID y filtros indicados",
@@ -151,7 +144,6 @@ public class PlatoRestController {
                             )
                     )
             ),
-
             @ApiResponse(
                     responseCode = "500",
                     description = "Error interno del servidor",
@@ -204,7 +196,6 @@ public class PlatoRestController {
                 precioMaximo
         );
 
-        // Cuando se consulta un ID específico sin coincidencias
         if (idPlato != null && platos.isEmpty()) {
 
             Map<String, Object> error = new LinkedHashMap<>();
@@ -266,18 +257,6 @@ public class PlatoRestController {
     ) {}
 
     // ==========================================
-    // DTO DE ENTRADA - ESTADO
-    // ==========================================
-
-    public record EstadoPlatoRequest(
-
-            @NotNull(message = "Debe indicar el estado del plato")
-            @Schema(example = "false")
-            Boolean activo
-
-    ) {}
-
-    // ==========================================
     // POST - REGISTRAR PLATO
     // ==========================================
 
@@ -287,7 +266,6 @@ public class PlatoRestController {
                     + "El nuevo plato se registra activo."
     )
     @ApiResponses({
-
             @ApiResponse(
                     responseCode = "201",
                     description = "Plato creado correctamente",
@@ -302,32 +280,17 @@ public class PlatoRestController {
                             )
                     )
             ),
-
             @ApiResponse(
                     responseCode = "400",
                     description = "Datos inválidos",
                     content = @Content
             ),
-
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Usuario no autenticado",
-                    content = @Content
-            ),
-
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de administrador",
-                    content = @Content
-            ),
-
             @ApiResponse(
                     responseCode = "404",
                     description = "Unidad de venta inexistente",
                     content = @Content
             )
     })
-    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping(
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE
@@ -355,7 +318,6 @@ public class PlatoRestController {
                     + "Conserva su estado activo o inactivo."
     )
     @ApiResponses({
-
             @ApiResponse(
                     responseCode = "200",
                     description = "Plato actualizado correctamente",
@@ -370,38 +332,22 @@ public class PlatoRestController {
                             )
                     )
             ),
-
             @ApiResponse(
                     responseCode = "400",
                     description = "Datos inválidos",
                     content = @Content
             ),
-
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Usuario no autenticado",
-                    content = @Content
-            ),
-
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de administrador",
-                    content = @Content
-            ),
-
             @ApiResponse(
                     responseCode = "404",
                     description = "Plato o unidad inexistente",
                     content = @Content
             ),
-
             @ApiResponse(
                     responseCode = "409",
                     description = "Cambio de unidad incompatible con pedidos históricos",
                     content = @Content
             )
     })
-    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping(
             value = "/{id}",
             consumes = MediaType.APPLICATION_JSON_VALUE,
@@ -427,83 +373,114 @@ public class PlatoRestController {
     }
 
     // ==========================================
-    // PATCH - ACTIVAR O DESACTIVAR
+    // PATCH - DAR DE BAJA LOGICA UN PLATO
     // ==========================================
 
     @Operation(
-            summary = "Activar o desactivar un plato",
-            description = "Cambia únicamente el estado activo del plato, "
-                    + "sin eliminarlo ni alterar sus pedidos históricos."
+            summary = "Dar de baja lógica un plato",
+            description = "Desactiva un plato utilizando únicamente su ID. "
+                    + "No elimina el registro de la base de datos "
+                    + "ni modifica sus pedidos históricos."
     )
     @ApiResponses({
-
             @ApiResponse(
                     responseCode = "200",
-                    description = "Estado actualizado correctamente",
+                    description = "Plato dado de baja lógicamente",
                     content = @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(
                                     implementation = PlatoFormDTO.class
                             ),
                             examples = @ExampleObject(
-                                    name = "Plato con estado actualizado",
+                                    name = "Plato desactivado",
                                     value = EJEMPLO_PLATO_INACTIVO
                             )
                     )
             ),
-
             @ApiResponse(
                     responseCode = "400",
-                    description = "Estado inválido",
+                    description = "ID del plato inválido",
                     content = @Content
             ),
-
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Usuario no autenticado",
-                    content = @Content
-            ),
-
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de administrador",
-                    content = @Content
-            ),
-
             @ApiResponse(
                     responseCode = "404",
-                    description = "Plato inexistente",
+                    description = "Plato no encontrado",
                     content = @Content
             )
     })
-    @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping(
-            value = "/{id}/estado",
-            consumes = MediaType.APPLICATION_JSON_VALUE,
+            value = "/{id}/desactivar",
             produces = MediaType.APPLICATION_JSON_VALUE
     )
-    public ResponseEntity<PlatoFormDTO> cambiarEstado(
+    public ResponseEntity<PlatoFormDTO> desactivarPlato(
 
             @Parameter(
-                    description = "ID del plato",
+                    description = "ID del plato a desactivar",
                     example = "11"
             )
-            @PathVariable("id")
-            Long idPlato,
-
-            @Valid @RequestBody EstadoPlatoRequest request) {
+            @PathVariable("id") Long idPlato) {
 
         PlatoFormDTO actualizado =
-                platoService.cambiarEstadoPlatoApi(
-                        idPlato,
-                        request.activo()
-                );
+                platoService.cambiarEstadoPlatoApi(idPlato, false);
 
         return ResponseEntity.ok(actualizado);
     }
 
     // ==========================================
-    // DELETE - ELIMINAR PLATO
+    // PATCH - REACTIVAR UN PLATO
+    // ==========================================
+
+    @Operation(
+            summary = "Reactivar un plato",
+            description = "Reactiva un plato utilizando únicamente su ID. "
+                    + "El plato vuelve a quedar disponible como activo."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Plato reactivado correctamente",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(
+                                    implementation = PlatoFormDTO.class
+                            ),
+                            examples = @ExampleObject(
+                                    name = "Plato reactivado",
+                                    value = EJEMPLO_PLATO
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "ID del plato inválido",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Plato no encontrado",
+                    content = @Content
+            )
+    })
+    @PatchMapping(
+            value = "/{id}/activar",
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<PlatoFormDTO> activarPlato(
+
+            @Parameter(
+                    description = "ID del plato a reactivar",
+                    example = "11"
+            )
+            @PathVariable("id") Long idPlato) {
+
+        PlatoFormDTO actualizado =
+                platoService.cambiarEstadoPlatoApi(idPlato, true);
+
+        return ResponseEntity.ok(actualizado);
+    }
+
+    // ==========================================
+    // DELETE - ELIMINAR PLATO FISICAMENTE
     // ==========================================
 
     @Operation(
@@ -513,44 +490,27 @@ public class PlatoRestController {
                     + "Si tiene historial de ventas, devuelve 409."
     )
     @ApiResponses({
-
             @ApiResponse(
                     responseCode = "204",
                     description = "Plato eliminado correctamente",
                     content = @Content
             ),
-
             @ApiResponse(
                     responseCode = "400",
                     description = "ID inválido",
                     content = @Content
             ),
-
-            @ApiResponse(
-                    responseCode = "401",
-                    description = "Usuario no autenticado",
-                    content = @Content
-            ),
-
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Sin permisos de administrador",
-                    content = @Content
-            ),
-
             @ApiResponse(
                     responseCode = "404",
                     description = "Plato inexistente",
                     content = @Content
             ),
-
             @ApiResponse(
                     responseCode = "409",
                     description = "El plato tiene pedidos históricos",
                     content = @Content
             )
     })
-    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarPlato(
 
