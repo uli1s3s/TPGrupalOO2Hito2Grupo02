@@ -1,6 +1,7 @@
 package com.unla.ghsicilianotfi.controllers.api.v1;
 
 import com.unla.ghsicilianotfi.dtos.FestivalFormDTO;
+import com.unla.ghsicilianotfi.services.ResultadoEliminacionFestival;
 import com.unla.ghsicilianotfi.services.IFestivalService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -15,6 +16,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -149,5 +151,49 @@ public class FestivalRestController {
             return ResponseEntity.ok("Festival desactivado correctamente");
         }
         return ResponseEntity.notFound().build();
+    }
+
+    @Operation(
+            summary = "Activar un festival",
+            description = "Marca como activo un festival que se encuentra inactivo."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Festival activado correctamente"),
+            @ApiResponse(responseCode = "400", description = "El festival ya se encuentra activo"),
+            @ApiResponse(responseCode = "404", description = "No se encontró un festival con el ID indicado")
+    })
+    @PatchMapping("/{id}/alta")
+    public ResponseEntity<String> activarFestival(
+            @Parameter(description = "Identificador único del festival", example = "1")
+            @PathVariable(name = "id") Long id) {
+        if (festivalService.activar(id)) {
+            return ResponseEntity.ok("Festival activado correctamente");
+        }
+        return ResponseEntity.notFound().build();
+    }
+
+    @Operation(
+            summary = "Eliminar físicamente un festival",
+            description = "Elimina el festival y sus costos si no tiene pedidos asociados. "
+                    + "No se puede borrar un festival que tenga historial de pedidos."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Festival eliminado correctamente"),
+            @ApiResponse(responseCode = "404", description = "No se encontró un festival con el ID indicado"),
+            @ApiResponse(responseCode = "409", description = "El festival tiene pedidos asociados y no puede eliminarse")
+    })
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> eliminarFestival(
+            @Parameter(description = "Identificador único del festival", example = "1")
+            @PathVariable(name = "id") Long id) {
+        ResultadoEliminacionFestival resultado = festivalService.eliminarConResultado(id);
+        if (resultado == ResultadoEliminacionFestival.ELIMINADO) {
+            return ResponseEntity.ok("Festival eliminado correctamente");
+        }
+        if (resultado == ResultadoEliminacionFestival.NO_ENCONTRADO) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body("No se puede eliminar un festival que tiene pedidos asociados");
     }
 }
