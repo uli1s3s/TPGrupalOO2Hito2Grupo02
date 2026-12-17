@@ -11,6 +11,8 @@ import java.math.BigDecimal;
 import java.util.Map;
 import com.unla.ghsicilianotfi.dtos.RentabilidadNetaDTO;
 import com.unla.ghsicilianotfi.dtos.EstadoEmpleadoDTO;
+import com.unla.ghsicilianotfi.dtos.ModificacionUnidadVentaDTO;
+import java.util.Optional;
 
 public interface IUnidadVentaService {
 
@@ -59,6 +61,9 @@ public interface IUnidadVentaService {
     // Todos los filtros son opcionales: el que llega en null no se aplica
     List<UnidadVenta> filtrarUnidades(Long idFestival, String tipo, Float superficieMinima,
                                       Boolean electricidad, Integer cantidadCarpasMinima);
+    // Modifica los datos editables de una unidad (nombre, superficie y los datos propios de su tipo).
+    // Devuelve Optional vacio si no existe una unidad con ese id.
+    Optional<UnidadVenta> modificarUnidad(Long idUnidad, ModificacionUnidadVentaDTO datos);
     
 }
 

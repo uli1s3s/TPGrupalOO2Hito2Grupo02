@@ -49,6 +49,7 @@ import com.unla.ghsicilianotfi.entities.Cocinero;
 import java.util.HashMap;
 import com.unla.ghsicilianotfi.services.IEmailService;
 import java.util.UUID;
+import com.unla.ghsicilianotfi.dtos.ModificacionUnidadVentaDTO;
 
 @Service("unidadVentaService")
 public class UnidadVentaService implements IUnidadVentaService {
@@ -638,6 +639,49 @@ public class UnidadVentaService implements IUnidadVentaService {
                         || (u instanceof PuestoDesmontable p && p.getCantidadCarpas() >= cantidadCarpasMinima))
                 .sorted(Comparator.comparing(UnidadVenta::getNombreComercial))
                 .toList();
+    }
+    
+    @Override
+    @Transactional
+    public Optional<UnidadVenta> modificarUnidad(Long idUnidad, ModificacionUnidadVentaDTO datos) {
+
+        //Buscar la unidad (si no existe, devolvemos la caja vacia)
+        Optional<UnidadVenta> resultado = unidadVentaRepository.findById(idUnidad);
+        if (resultado.isEmpty()) {
+            return Optional.empty();
+        }
+        UnidadVenta unidad = resultado.get();
+
+        // Datos comunes
+        unidad.setNombreComercial(datos.getNombreComercial().trim());
+        unidad.setSuperficieM2(datos.getSuperficieM2());
+
+        //Datos propios del tipo (mismas reglas que en el alta). El tipo no se cambia
+        if (unidad instanceof FoodTruck foodTruck) {
+
+            if (datos.getPatente() == null || datos.getPatente().isBlank()) {
+                throw new IllegalArgumentException("La patente es obligatoria para un food truck");
+            }
+            if (datos.getElectricidad() == null) {
+                throw new IllegalArgumentException("Indicá si el food truck requiere electricidad");
+            }
+            foodTruck.setPatente(datos.getPatente().trim().toUpperCase(Locale.ROOT));
+            foodTruck.setElectricidad(datos.getElectricidad());
+
+        } else if (unidad instanceof PuestoDesmontable puesto) {
+
+            if (datos.getCantidadCarpas() == null || datos.getCantidadCarpas() < 1) {
+                throw new IllegalArgumentException("La cantidad de carpas debe ser al menos 1");
+            }
+            if (datos.getTiempoMontajeMinutos() == null || datos.getTiempoMontajeMinutos() < 1) {
+                throw new IllegalArgumentException("El tiempo de montaje debe ser al menos 1 minuto");
+            }
+            puesto.setCantidadCarpas(datos.getCantidadCarpas());
+            puesto.setTiempoMontajeMinutos(datos.getTiempoMontajeMinutos());
+        }
+
+        // Guardar y devolver la unidad modificada dentro de la caja
+        return Optional.of(unidadVentaRepository.save(unidad));
     }
     
 }

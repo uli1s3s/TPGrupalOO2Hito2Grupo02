@@ -31,6 +31,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
+import com.unla.ghsicilianotfi.dtos.ModificacionUnidadVentaDTO;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+
 import java.util.List;
 
 @RestController
@@ -317,6 +321,107 @@ public class UnidadVentaRestController {
                 festivales
         );
     }
+    
+    // ==========================================
+    // PUT - MODIFICAR UNIDAD DE VENTA
+    // ==========================================
+
+    @Operation(
+            summary = "Modificar una unidad de venta",
+            description = "Reemplaza los datos editables de una unidad: nombre comercial, superficie y los datos "
+                    + "propios de su tipo (patente y electricidad para Food Trucks; carpas y tiempo de montaje para "
+                    + "Puestos Desmontables). El tipo, el codigo unico, el responsable y los festivales no se modifican. "
+                    + "Los datos del otro tipo se ignoran."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Unidad modificada correctamente",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = UnidadVentaRespuesta.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Datos invalidos o faltan los datos propios del tipo de la unidad",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE)
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "No existe una unidad de venta con el id indicado",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            examples = @ExampleObject(
+                                    name = "Unidad inexistente",
+                                    value = """
+                                            {
+                                              "timestamp": "2026-12-17T10:00:00",
+                                              "status": 404,
+                                              "error": "Not Found",
+                                              "mensaje": "No existe una unidad de venta con id 999"
+                                            }
+                                            """
+                            )
+                    )
+            )
+    })
+    @PutMapping(
+            value = "/{id}",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    @Transactional
+    public ResponseEntity<UnidadVentaRespuesta> modificarUnidad(
+
+            @Parameter(description = "ID de la unidad de venta a modificar")
+            @PathVariable(name = "id")
+            Long id,
+
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    description = "Datos editables de la unidad. Completar los del tipo que corresponda. "
+                            + "Los ejemplos traen valores para COMPLETAR: si se envian sin modificar, "
+                            + "la API responde 400 y no modifica nada.",
+                    required = true,
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ModificacionUnidadVentaDTO.class),
+                            examples = {
+                                    @ExampleObject(
+                                            name = "Food Truck (completar)",
+                                            value = """
+                                                    {
+                                                      "nombreComercial": "COMPLETAR - nombre comercial",
+                                                      "superficieM2": 0,
+                                                      "patente": "COMPLETAR",
+                                                      "electricidad": false
+                                                    }
+                                                    """
+                                    ),
+                                    @ExampleObject(
+                                            name = "Puesto Desmontable (completar)",
+                                            value = """
+                                                    {
+                                                      "nombreComercial": "COMPLETAR - nombre comercial",
+                                                      "superficieM2": 0,
+                                                      "cantidadCarpas": 0,
+                                                      "tiempoMontajeMinutos": 0
+                                                    }
+                                                    """
+                                    )
+                            }
+                    )
+            )
+            @Valid @RequestBody ModificacionUnidadVentaDTO datos) {
+
+        UnidadVenta modificada = unidadVentaService.modificarUnidad(id, datos)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe una unidad de venta con id " + id));
+
+        return ResponseEntity.ok(convertirRespuesta(modificada));
+    }
+    
+    
         
  }
     
