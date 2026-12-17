@@ -55,5 +55,10 @@ public interface IUnidadVentaService {
     // (nueva contraseña temporal + aviso por mail)
     void reactivarYAsignarEmpleado(Long idUnidad, Long idPersonal, String nombreResponsable);
     
+    // Unidades filtradas por festival, tipo, superficie minima, electricidad y carpas minimas
+    // Todos los filtros son opcionales: el que llega en null no se aplica
+    List<UnidadVenta> filtrarUnidades(Long idFestival, String tipo, Float superficieMinima,
+                                      Boolean electricidad, Integer cantidadCarpasMinima);
+    
 }
 
