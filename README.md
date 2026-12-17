@@ -14,6 +14,8 @@ Todos los controladores bajo `controllers.api.v1` comparten un `@RestControllerA
 - `400 Bad Request`: errores de reglas de negocio (`IllegalArgumentException`), validaciones de DTOs (`@Valid`) o JSON mal formado.
 - `409 Conflict`: violaciones de integridad referencial en base de datos (`DataIntegrityViolationException`).
 
+**Pull Request:** [#39 - Manejo global de errores con @RestControllerAdvice](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/39)
+
 ### Endpoints por Integrante
 
 #### Dylan Thomas Lopez
@@ -54,6 +56,8 @@ Todos los controladores bajo `controllers.api.v1` comparten un `@RestControllerA
   - `PATCH /api/v1/cocineros/{id}/alta`: Reactivación lógica del cocinero y rehabilitación de sus credenciales de acceso.
   - `DELETE /api/v1/cocineros/{id}`: Eliminación física del registro de cocinero en la base de datos.
 
+**Pull Request:** [#35 - API REST de Cocineros](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/35) · [#43 - Eliminación de usuario asociado al borrar personal](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/43)
+
 ##### Gestión y consulta de Cajeros
 - **Endpoint POST:** `POST /api/v1/cajeros`
   - **Descripción:** Registra un nuevo cajero en el sistema. Valida mayoría de edad (mínimo 18 años), unicidad de DNI en todo el personal y unicidad de correo electrónico. Genera automáticamente una cuenta de usuario con rol `EMPLEADO`, contraseña aleatoria de 8 caracteres y envía las credenciales por correo electrónico.
@@ -90,6 +94,8 @@ Todos los controladores bajo `controllers.api.v1` comparten un `@RestControllerA
   - `PATCH /api/v1/cajeros/{id}/alta`: Reactivación lógica del cajero y rehabilitación de sus credenciales de acceso.
   - `DELETE /api/v1/cajeros/{id}`: Eliminación física del registro de cajero en la base de datos.
 
+**Pull Request:** [#36 - API REST de Cajeros](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/36) · [#43 - Eliminación de usuario asociado al borrar personal](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/43)
+
 ##### Gestión y consulta de Categorías de Cocinero
 - **Endpoints disponibles:**
   - `GET /api/v1/categorias-cocinero`: Listado completo de categorías gastronómicas disponibles (útil para obtener los IDs válidos al dar de alta un cocinero).
@@ -97,6 +103,8 @@ Todos los controladores bajo `controllers.api.v1` comparten un `@RestControllerA
   - `POST /api/v1/categorias-cocinero`: Alta de una nueva categoría validando unicidad de nombre. Ejemplo de payload: `{"nombre": "Chef Ejecutivo"}`.
   - `PUT /api/v1/categorias-cocinero/{id}`: Modificación del nombre de una categoría existente.
   - `DELETE /api/v1/categorias-cocinero/{id}`: Eliminación física de una categoría. Si tiene cocineros asociados, rechaza la operación con `400 Bad Request` y un mensaje controlado.
+
+**Pull Request:** [#37 - API REST de Categorías de Cocinero](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/37)
 
 ##### Consulta unificada de Personal (Cocineros y Cajeros)
 - **Endpoint GET con Filtros:** `GET /api/v1/personal/filtrar`
@@ -111,6 +119,8 @@ Todos los controladores bajo `controllers.api.v1` comparten un `@RestControllerA
 - **Otros Endpoints GET de Personal:**
   - `GET /api/v1/personal`: Listado unificado de cocineros y cajeros. Admite el parámetro opcional `soloActivos` (*Boolean*, por defecto `false`).
   - `GET /api/v1/personal/{id}`: Retorna el detalle de un empleado (cocinero o cajero) según su ID único (`404` si no existe).
+
+**Pull Request:** [#38 - Consulta unificada y filtros para Personal](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/38)
 
 
 
