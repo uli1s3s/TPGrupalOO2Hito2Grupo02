@@ -594,5 +594,50 @@ public class UnidadVentaService implements IUnidadVentaService {
                 || empleado.getDni().contains(texto);
     }
     
+    @Override
+    @Transactional(readOnly = true)
+    public List<UnidadVenta> filtrarUnidades(Long idFestival, String tipo, Float superficieMinima,
+                                             Boolean electricidad, Integer cantidadCarpasMinima) {
+
+        // Normalizar el tipo: " food_truck " -> "FOOD_TRUCK" (vacio = sin filtro)
+        String tipoFiltro = (tipo == null || tipo.isBlank())
+                ? null
+                : tipo.trim().toUpperCase(Locale.ROOT);
+
+        // Validar los parametros recibidos
+        if (tipoFiltro != null
+                && !TIPO_FOOD_TRUCK.equals(tipoFiltro)
+                && !TIPO_PUESTO.equals(tipoFiltro)) {
+            throw new IllegalArgumentException("El tipo debe ser FOOD_TRUCK o PUESTO_DESMONTABLE");
+        }
+        if (superficieMinima != null && superficieMinima < 0) {
+            throw new IllegalArgumentException("La superficie minima no puede ser negativa");
+        }
+        if (cantidadCarpasMinima != null && cantidadCarpasMinima < 1) {
+            throw new IllegalArgumentException("La cantidad minima de carpas debe ser al menos 1");
+        }
+        if (idFestival != null && !festivalRepository.existsById(idFestival)) {
+            throw new IllegalArgumentException("No existe un festival con id " + idFestival);
+        }
+
+        // Punto de partida: reutilizamos los listados que ya existian
+        List<UnidadVenta> unidades = (idFestival != null)
+                ? listarPorFestival(idFestival)
+                : listarUnidades();
+
+        // Aplicar el resto de los filtros (cada uno se saltea si vino null)
+        return unidades.stream()
+                .filter(u -> tipoFiltro == null
+                        || (TIPO_FOOD_TRUCK.equals(tipoFiltro) && u instanceof FoodTruck)
+                        || (TIPO_PUESTO.equals(tipoFiltro) && u instanceof PuestoDesmontable))
+                .filter(u -> superficieMinima == null
+                        || u.getSuperficieM2() >= superficieMinima)
+                .filter(u -> electricidad == null
+                        || (u instanceof FoodTruck ft && electricidad.equals(ft.getElectricidad())))
+                .filter(u -> cantidadCarpasMinima == null
+                        || (u instanceof PuestoDesmontable p && p.getCantidadCarpas() >= cantidadCarpasMinima))
+                .sorted(Comparator.comparing(UnidadVenta::getNombreComercial))
+                .toList();
+    }
     
 }
