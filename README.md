@@ -367,6 +367,204 @@ Los endpoints están documentados mediante Swagger, incluyendo parámetros, ejem
 
 ---
 
+
+#### Valentín Noel Hurtado
+
+**Funcionalidad:** Registro, consulta, modificación, inscripción a festivales y baja de unidades de venta (Food Trucks y Puestos Desmontables) mediante API REST.
+
+**Controlador:** `UnidadVentaRestController`
+
+---
+
+### Gestión y consulta de Unidades de Venta
+
+Todos los endpoints responden con un DTO propio (`UnidadVentaRespuesta`) que incluye los datos comunes de la unidad, los datos propios de cada tipo (en `null` cuando no corresponden) y la lista de festivales en los que participa.
+
+**Ejemplo de respuesta:**
+
+```json
+{
+  "idUnidad": 4,
+  "codigoUnico": "PD00000001",
+  "nombreComercial": "Empanadas La Abuela",
+  "tipo": "Puesto desmontable",
+  "superficieM2": 20,
+  "patente": null,
+  "electricidad": null,
+  "cantidadCarpas": 3,
+  "tiempoMontajeMinutos": 60,
+  "festivales": [
+    {
+      "idFestival": 1,
+      "nombre": "Festival de Invierno 2026"
+    }
+  ]
+}
+```
+
+#### Registrar unidad de venta
+
+- **Endpoint POST:** `POST /api/v1/unidades-venta`
+- **Descripción:** Registra un Food Truck o un Puesto Desmontable junto con su usuario responsable y lo inscribe en un festival.
+- Reutiliza `registrarUnidad(...)` de `UnidadVentaService` del Hito 2, sin modificarlo.
+- Verifica que el festival exista, esté activo y no haya finalizado.
+- Valida los datos propios del tipo elegido: patente y electricidad para un Food Truck; cantidad de carpas y tiempo de montaje (mínimo 1) para un Puesto Desmontable.
+- Genera automáticamente el código único de la unidad (`FT` o `PD` + 8 dígitos).
+- Crea la cuenta del responsable con rol `RESPONSABLE` y le envía por correo un código de verificación.
+- Utiliza `@Valid` sobre `RegistroUnidadVentaDTO` para comprobar los datos obligatorios.
+- Los ejemplos de Swagger traen valores para `COMPLETAR`: si se envían sin modificar, la API responde `400` y no registra nada por error.
+- **Respuesta exitosa:** `201 Created`, con la unidad creada (incluye el id y el código generado).
+
+**Ejemplo de Payload (Request Body JSON):**
+
+```json
+{
+  "tipoUnidad": "FOOD_TRUCK",
+  "nombreComercial": "Burgers del Sur",
+  "superficieM2": 14.5,
+  "patente": "AE123FG",
+  "electricidad": true,
+  "emailResponsable": "responsable@test.com",
+  "contrasenaResponsable": "123456",
+  "idFestival": 2
+}
+```
+
+*Para un Puesto Desmontable se usa `"tipoUnidad": "PUESTO_DESMONTABLE"` y se reemplazan `patente` y `electricidad` por `cantidadCarpas` y `tiempoMontajeMinutos`.*
+
+**Respuestas HTTP:**
+
+- `201 Created`: unidad registrada correctamente.
+- `400 Bad Request`: datos inválidos, festival inexistente, inactivo o finalizado, email ya registrado o faltan los datos del tipo elegido.
+
+**Pull Request:** [#47 - POST para registrar unidades de venta](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/47)
+
+#### Consultar unidades de venta con filtros (Requisito Hito 3)
+
+- **Endpoint GET:** `GET /api/v1/unidades-venta/filtrar`
+- **Descripción:** Permite consultar unidades de venta mediante cinco filtros opcionales y combinables. Si no se envía ningún filtro, devuelve todas las unidades.
+- Reutiliza `listarUnidades()` y `listarPorFestival(...)` de `UnidadVentaService` y aplica el resto de los filtros sobre ese resultado.
+- Los resultados se ordenan por nombre comercial.
+
+**Parámetros disponibles:**
+
+- `idFestival` (Long): ID del festival en el que participa la unidad.
+- `tipo` (String): tipo de unidad (`FOOD_TRUCK` o `PUESTO_DESMONTABLE`).
+- `superficieMinima` (Float): superficie mínima en m², incluida.
+- `electricidad` (Boolean): solo Food Trucks; `true` para unidades con electricidad, `false` para unidades sin electricidad.
+- `cantidadCarpasMinima` (Integer): solo Puestos Desmontables; cantidad mínima de carpas, incluida.
+
+*Los filtros `electricidad` y `cantidadCarpasMinima` corresponden a un solo tipo de unidad: al usarlos, las unidades del otro tipo quedan excluidas.*
+
+**Ejemplo de consulta:**
+
+`GET /api/v1/unidades-venta/filtrar?idFestival=1&tipo=PUESTO_DESMONTABLE&cantidadCarpasMinima=2`
+
+**Respuestas HTTP:**
+
+- `200 OK`: consulta realizada correctamente. Una consulta sin coincidencias devuelve una lista vacía (`[]`).
+- `400 Bad Request`: tipo inexistente, superficie negativa, cantidad de carpas menor a 1 o festival inexistente.
+
+**Pull Request:** [#46 - GET de listado y filtros de unidades de venta](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/46)
+
+#### Otros endpoints GET de Unidades de Venta
+
+- `GET /api/v1/unidades-venta`: listado general de todas las unidades de venta, sean Food Trucks o Puestos Desmontables.
+- `GET /api/v1/unidades-venta/{id}`: retorna el detalle de una unidad de venta según su ID (`404` si no existe). Su respuesta puede copiarse y pegarse en el cuerpo del `PUT` para editar solo lo necesario, ya que los campos no editables se ignoran.
+
+#### Actualizar unidad de venta
+
+- **Endpoint PUT:** `PUT /api/v1/unidades-venta/{id}`
+- **Descripción:** Modifica los datos editables de una unidad: nombre comercial, superficie y los datos propios de su tipo.
+- El tipo, el código único, el responsable y los festivales no se modifican desde este endpoint.
+- Si se envían datos del otro tipo de unidad, se ignoran.
+- Aplica las mismas reglas que el registro (patente y electricidad obligatorias para un Food Truck; carpas y montaje mínimos para un Puesto Desmontable).
+- Utiliza `@Valid` sobre `ModificacionUnidadVentaDTO`.
+- **Respuesta exitosa:** `200 OK`, con la unidad actualizada.
+
+**Ejemplo de Payload (Request Body JSON):**
+
+```json
+{
+  "nombreComercial": "Empanadas La Abuela Renovada",
+  "superficieM2": 22,
+  "cantidadCarpas": 4,
+  "tiempoMontajeMinutos": 45
+}
+```
+
+**Respuestas HTTP:**
+
+- `200 OK`: unidad modificada correctamente.
+- `400 Bad Request`: datos inválidos o faltan los datos propios del tipo de la unidad.
+- `404 Not Found`: no existe una unidad de venta con el ID indicado.
+
+#### Inscribir unidad de venta en un festival
+
+- **Endpoint PATCH:** `PATCH /api/v1/unidades-venta/{id}/festivales/{idFestival}`
+- **Descripción:** Agrega un festival a la lista de festivales de una unidad existente, sin modificar ningún otro dato.
+- Verifica que el festival exista, esté activo y no haya finalizado (misma regla que el registro).
+- Comprueba que la unidad no esté ya inscripta en ese festival.
+- No requiere Request Body.
+- **Respuesta exitosa:** `200 OK`, con la lista de festivales actualizada.
+
+**Respuestas HTTP:**
+
+- `200 OK`: unidad inscripta correctamente.
+- `400 Bad Request`: festival inexistente, inactivo o finalizado, o la unidad ya participa de ese festival.
+- `404 Not Found`: no existe una unidad de venta con el ID indicado.
+
+#### Desinscribir unidad de venta de un festival
+
+- **Endpoint DELETE:** `DELETE /api/v1/unidades-venta/{id}/festivales/{idFestival}`
+- **Descripción:** Quita un festival de la lista de festivales de una unidad. Elimina la relación, no la unidad ni el festival.
+- Comprueba que la unidad esté inscripta en ese festival.
+- No se permite si el festival ya finalizó, para conservar el historial de participación.
+- No se permite si la unidad tiene pedidos o liquidaciones de sueldo registrados en ese festival.
+- La unidad debe seguir participando en al menos un festival; para dejar de participar en todos, se debe eliminar la unidad.
+- No requiere Request Body.
+- **Respuesta exitosa:** `200 OK`, con la lista de festivales actualizada.
+
+**Respuestas HTTP:**
+
+- `200 OK`: unidad desinscripta correctamente.
+- `400 Bad Request`: festival inexistente o finalizado, la unidad no participa de ese festival, tiene pedidos o liquidaciones en él, o es su único festival.
+- `404 Not Found`: no existe una unidad de venta con el ID indicado.
+
+#### Eliminación física de unidad de venta
+
+- **Endpoint DELETE:** `DELETE /api/v1/unidades-venta/{id}`
+- **Descripción:** Elimina físicamente una unidad de venta de la base de datos.
+- Sus inscripciones a festivales se eliminan y sus empleados quedan disponibles para otra unidad.
+- Si la unidad tiene pedidos, platos, cierres de caja o liquidaciones registradas, se impide su eliminación para conservar la integridad de la información.
+- La cuenta del usuario responsable no se elimina.
+- **Respuesta exitosa:** `204 No Content`.
+
+**Respuestas HTTP:**
+
+- `204 No Content`: unidad eliminada correctamente.
+- `404 Not Found`: no existe una unidad de venta con el ID indicado.
+- `409 Conflict`: la unidad tiene pedidos, platos, cierres de caja o liquidaciones registradas.
+
+**Pull Request:** [#49 - GET por id, PUT, PATCH y DELETE de unidades de venta](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/49)
+
+#### Pruebas realizadas en Unidad de Venta
+
+Se realizaron pruebas funcionales desde Swagger para verificar:
+
+- Listado de unidades con los datos propios de cada tipo y sus festivales.
+- Consultas con filtros individuales y combinados (festival, tipo, superficie, electricidad y carpas), incluyendo los valores límite incluidos.
+- Rechazo de parámetros inválidos (tipo inexistente, valores negativos y festival inexistente).
+- Registro de Food Trucks y Puestos Desmontables con generación del código único.
+- Rechazo de registros con email repetido, festival inactivo, datos faltantes del tipo o valores de ejemplo sin completar.
+- Modificación de datos editables, conservando el código, el tipo y los festivales.
+- Inscripción de una unidad en un segundo festival y rechazo de inscripciones duplicadas o en festivales inactivos.
+- Desinscripción de festivales y rechazo cuando el festival finalizó, la unidad tiene pedidos o es su único festival.
+- Eliminación de una unidad sin referencias (`204`) y rechazo de unidades con pedidos o platos (`409`).
+- Manejo de respuestas HTTP `200`, `201`, `204`, `400`, `404` y `409`.
+
+---
+
 ### Pull Requests de las funcionalidades desarrolladas
 
 | PR | Descripción |
@@ -375,3 +573,6 @@ Los endpoints están documentados mediante Swagger, incluyendo parámetros, ejem
 | [#41](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/41) | Consulta de pedidos por plato con filtros adicionales. |
 | [#45](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/45) | API REST de Plato y pruebas automatizadas de rentabilidad. |
 | [#48](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/48) | Validaciones de roles y mejoras en las respuestas de error de Pedido. |
+| [#46](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/46) | `UnidadVentaRestController` con GET de listado y GET con cinco filtros combinables. |
+| [#47](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/47) | POST para registrar unidades de venta. |
+| [#49](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/49) | GET por id, PUT, PATCH y DELETE para modificar, inscribir/desinscribir en festivales y eliminar unidades de venta. |
