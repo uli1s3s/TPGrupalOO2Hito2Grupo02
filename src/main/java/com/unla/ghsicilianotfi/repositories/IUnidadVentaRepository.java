@@ -85,4 +85,18 @@ public interface IUnidadVentaRepository extends JpaRepository<UnidadVenta, Long>
     // Todas las unidades con sus empleados ya cargados (para saber quién trabaja en cada una)
     @Query("SELECT DISTINCT u FROM UnidadVenta u LEFT JOIN FETCH u.empleados")
     List<UnidadVenta> buscarUnidadesConEmpleados();
+    
+    // Cantidad de pedidos de una unidad en un festival
+    @Query("SELECT COUNT(p) FROM Pedido p "
+            + "WHERE p.unidadVenta.idUnidad = :idUnidad "
+            + "AND p.festival.idFestival = :idFestival")
+    long contarPedidosEnFestival(@Param("idUnidad") Long idUnidad,
+                                 @Param("idFestival") Long idFestival);
+
+    // Cantidad de liquidaciones de sueldo de una unidad en un festival
+    @Query("SELECT COUNT(l) FROM LiquidacionDeHaber l "
+            + "WHERE l.unidadVenta.idUnidad = :idUnidad "
+            + "AND l.festival.idFestival = :idFestival")
+    long contarLiquidacionesEnFestival(@Param("idUnidad") Long idUnidad,
+                                       @Param("idFestival") Long idFestival);
 }

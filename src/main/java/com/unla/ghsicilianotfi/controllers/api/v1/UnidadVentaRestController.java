@@ -31,6 +31,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
+import com.unla.ghsicilianotfi.dtos.ModificacionUnidadVentaDTO;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+
 import java.util.List;
 
 @RestController
@@ -179,6 +185,46 @@ public class UnidadVentaRestController {
     }
     
     // ==========================================
+    // GET - OBTENER UNA UNIDAD POR ID
+    // ==========================================
+
+    @Operation(
+            summary = "Obtener una unidad de venta por ID",
+            description = "Devuelve el detalle de una unidad de venta. Util antes de modificarla con el PUT: "
+                    + "se puede copiar la respuesta, pegarla en el cuerpo del PUT y editar solo lo necesario "
+                    + "(los campos no editables se ignoran)."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Unidad encontrada",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = UnidadVentaRespuesta.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "No existe una unidad de venta con el id indicado",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE)
+            )
+    })
+    @GetMapping(value = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Transactional(readOnly = true)
+    public ResponseEntity<UnidadVentaRespuesta> obtenerUnidad(
+
+            @Parameter(description = "ID de la unidad de venta")
+            @PathVariable(name = "id")
+            Long id) {
+
+        UnidadVenta unidad = unidadVentaService.buscarPorId(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe una unidad de venta con id " + id));
+
+        return ResponseEntity.ok(convertirRespuesta(unidad));
+    }
+    
+    // ==========================================
     // POST - REGISTRAR UNIDAD DE VENTA
     // ==========================================
 
@@ -317,7 +363,283 @@ public class UnidadVentaRestController {
                 festivales
         );
     }
-        
+    
+    // ==========================================
+    // PUT - MODIFICAR UNIDAD DE VENTA
+    // ==========================================
+
+    @Operation(
+            summary = "Modificar una unidad de venta",
+            description = "Reemplaza los datos editables de una unidad: nombre comercial, superficie y los datos "
+                    + "propios de su tipo (patente y electricidad para Food Trucks; carpas y tiempo de montaje para "
+                    + "Puestos Desmontables). El tipo, el codigo unico, el responsable y los festivales no se modifican. "
+                    + "Los datos del otro tipo se ignoran."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Unidad modificada correctamente",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = UnidadVentaRespuesta.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Datos invalidos o faltan los datos propios del tipo de la unidad",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE)
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "No existe una unidad de venta con el id indicado",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            examples = @ExampleObject(
+                                    name = "Unidad inexistente",
+                                    value = """
+                                            {
+                                              "timestamp": "2026-12-17T10:00:00",
+                                              "status": 404,
+                                              "error": "Not Found",
+                                              "mensaje": "No existe una unidad de venta con id 999"
+                                            }
+                                            """
+                            )
+                    )
+            )
+    })
+    @PutMapping(
+            value = "/{id}",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    
+    
+    
+    @Transactional
+    public ResponseEntity<UnidadVentaRespuesta> modificarUnidad(
+
+            @Parameter(description = "ID de la unidad de venta a modificar")
+            @PathVariable(name = "id")
+            Long id,
+
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    description = "Datos editables de la unidad. Completar los del tipo que corresponda. "
+                            + "Los ejemplos traen valores para COMPLETAR: si se envian sin modificar, "
+                            + "la API responde 400 y no modifica nada.",
+                    required = true,
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ModificacionUnidadVentaDTO.class),
+                            examples = {
+                                    @ExampleObject(
+                                            name = "Food Truck (completar)",
+                                            value = """
+                                                    {
+                                                      "nombreComercial": "COMPLETAR - nombre comercial",
+                                                      "superficieM2": 0,
+                                                      "patente": "COMPLETAR",
+                                                      "electricidad": false
+                                                    }
+                                                    """
+                                    ),
+                                    @ExampleObject(
+                                            name = "Puesto Desmontable (completar)",
+                                            value = """
+                                                    {
+                                                      "nombreComercial": "COMPLETAR - nombre comercial",
+                                                      "superficieM2": 0,
+                                                      "cantidadCarpas": 0,
+                                                      "tiempoMontajeMinutos": 0
+                                                    }
+                                                    """
+                                    )
+                            }
+                    )
+            )
+            @Valid @RequestBody ModificacionUnidadVentaDTO datos) {
+
+        UnidadVenta modificada = unidadVentaService.modificarUnidad(id, datos)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe una unidad de venta con id " + id));
+
+        return ResponseEntity.ok(convertirRespuesta(modificada));
+    }
+    
+    // ==========================================
+    // PATCH - INSCRIBIR UNIDAD EN UN FESTIVAL
+    // ==========================================
+
+    @Operation(
+            summary = "Inscribir una unidad de venta en un festival",
+            description = "Agrega un festival a la lista de festivales de una unidad existente, sin modificar "
+                    + "ningun otro dato. El festival debe existir, estar activo y no haber finalizado, "
+                    + "y la unidad no puede estar ya inscripta en el."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Unidad inscripta correctamente (la respuesta incluye la lista de festivales actualizada)",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = UnidadVentaRespuesta.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Festival inexistente, inactivo o finalizado, o la unidad ya participa de ese festival",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            examples = @ExampleObject(
+                                    name = "Ya inscripta",
+                                    value = """
+                                            {
+                                              "timestamp": "2026-12-17T10:00:00",
+                                              "status": 400,
+                                              "error": "Bad Request",
+                                              "mensaje": "La unidad ya participa del festival Festival de Primavera 2026"
+                                            }
+                                            """
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "No existe una unidad de venta con el id indicado",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE)
+            )
+    })
+    @PatchMapping(value = "/{id}/festivales/{idFestival}", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Transactional
+    public ResponseEntity<UnidadVentaRespuesta> inscribirEnFestival(
+
+            @Parameter(description = "ID de la unidad de venta")
+            @PathVariable(name = "id")
+            Long id,
+
+            @Parameter(description = "ID del festival en el que se inscribe la unidad")
+            @PathVariable(name = "idFestival")
+            Long idFestival) {
+
+        UnidadVenta unidad = unidadVentaService.inscribirEnFestival(id, idFestival)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe una unidad de venta con id " + id));
+
+        return ResponseEntity.ok(convertirRespuesta(unidad));
+    }
+    // ==========================================
+    // DELETE - DESINSCRIBIR UNIDAD DE UN FESTIVAL
+    // ==========================================
+
+    @Operation(
+            summary = "Desinscribir una unidad de venta de un festival",
+            description = "Quita un festival de la lista de festivales de una unidad (borra la relacion, no la unidad "
+                    + "ni el festival). No se permite si el festival ya finalizo, si la unidad tiene pedidos o "
+                    + "liquidaciones en ese festival, o si es el unico festival de la unidad."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Unidad desinscripta correctamente (la respuesta incluye la lista de festivales actualizada)",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = UnidadVentaRespuesta.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Festival inexistente o finalizado, la unidad no participa de el, tiene pedidos "
+                            + "o liquidaciones en el, o es su unico festival",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            examples = @ExampleObject(
+                                    name = "Unico festival",
+                                    value = """
+                                            {
+                                              "timestamp": "2026-12-17T10:00:00",
+                                              "status": 400,
+                                              "error": "Bad Request",
+                                              "mensaje": "La unidad debe participar en al menos un festival. Para dejar de participar en todos, eliminala."
+                                            }
+                                            """
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "No existe una unidad de venta con el id indicado",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE)
+            )
+    })
+    @DeleteMapping(value = "/{id}/festivales/{idFestival}", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Transactional
+    public ResponseEntity<UnidadVentaRespuesta> desinscribirDeFestival(
+
+            @Parameter(description = "ID de la unidad de venta")
+            @PathVariable(name = "id")
+            Long id,
+
+            @Parameter(description = "ID del festival del que se desinscribe la unidad")
+            @PathVariable(name = "idFestival")
+            Long idFestival) {
+
+        UnidadVenta unidad = unidadVentaService.desinscribirDeFestival(id, idFestival)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe una unidad de venta con id " + id));
+
+        return ResponseEntity.ok(convertirRespuesta(unidad));
+    }
+    
+    // ==========================================
+    // DELETE - ELIMINAR UNIDAD DE VENTA
+    // ==========================================
+
+    @Operation(
+            summary = "Eliminar una unidad de venta",
+            description = "Elimina fisicamente una unidad de venta. Sus inscripciones a festivales se borran y sus "
+                    + "empleados quedan disponibles. Si la unidad tiene pedidos, platos, cierres de caja o "
+                    + "liquidaciones registradas, no se puede eliminar. La cuenta del responsable no se elimina."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "Unidad eliminada correctamente (sin contenido)"),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "No existe una unidad de venta con el id indicado",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE)
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "La unidad tiene pedidos, platos, cierres de caja o liquidaciones registradas",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            examples = @ExampleObject(
+                                    name = "Con referencias",
+                                    value = """
+                                            {
+                                              "timestamp": "2026-12-17T10:00:00",
+                                              "status": 409,
+                                              "error": "Conflict",
+                                              "mensaje": "No se puede completar la operación por referencias activas en la base de datos"
+                                            }
+                                            """
+                            )
+                    )
+            )
+    })
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminarUnidad(
+
+            @Parameter(description = "ID de la unidad de venta a eliminar")
+            @PathVariable(name = "id")
+            Long id) {
+
+        if (!unidadVentaService.eliminarUnidad(id)) {
+            throw new RecursoNoEncontradoException("No existe una unidad de venta con id " + id);
+        }
+
+        return ResponseEntity.noContent().build();
+    }
+    
  }
     
     

@@ -11,6 +11,8 @@ import java.math.BigDecimal;
 import java.util.Map;
 import com.unla.ghsicilianotfi.dtos.RentabilidadNetaDTO;
 import com.unla.ghsicilianotfi.dtos.EstadoEmpleadoDTO;
+import com.unla.ghsicilianotfi.dtos.ModificacionUnidadVentaDTO;
+import java.util.Optional;
 
 public interface IUnidadVentaService {
 
@@ -59,6 +61,25 @@ public interface IUnidadVentaService {
     // Todos los filtros son opcionales: el que llega en null no se aplica
     List<UnidadVenta> filtrarUnidades(Long idFestival, String tipo, Float superficieMinima,
                                       Boolean electricidad, Integer cantidadCarpasMinima);
+    // Modifica los datos editables de una unidad (nombre, superficie y los datos propios de su tipo).
+    // Devuelve Optional vacio si no existe una unidad con ese id.
+    Optional<UnidadVenta> modificarUnidad(Long idUnidad, ModificacionUnidadVentaDTO datos);
+    
+    // Busca una unidad por su id (Optional vacio si no existe)
+    Optional<UnidadVenta> buscarPorId(Long idUnidad);
+    
+    // Inscribe una unidad existente en otro festival (activo y vigente)
+    // Devuelve Optional vacio si no existe la unidad
+    Optional<UnidadVenta> inscribirEnFestival(Long idUnidad, Long idFestival);
+    
+    // Desinscribe una unidad de un festival. No se permite si el festival ya termino, si la unidad
+    // tiene pedidos o liquidaciones en el, o si es el unico festival de la unidad
+    // Devuelve Optional vacio si no existe la unidad
+    Optional<UnidadVenta> desinscribirDeFestival(Long idUnidad, Long idFestival);
+    
+    // Elimina fisicamente una unidad. Devuelve false si no existe
+    // Si la unidad tiene pedidos, platos, cierres de caja o liquidaciones, la base rechaza el borrado
+    boolean eliminarUnidad(Long idUnidad);
     
 }
 
