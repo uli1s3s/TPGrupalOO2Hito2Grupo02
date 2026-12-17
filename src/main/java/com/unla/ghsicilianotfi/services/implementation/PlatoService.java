@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,6 +55,27 @@ public class PlatoService implements IPlatoService {
     public List<ReporteRentabilidadPlatoDTO> listarRentabilidadPorResponsable(
             String nombreResponsable) {
         return platoRepository.buscarRentabilidadPorResponsable(nombreResponsable)
+                .stream()
+                .map(this::toReporteRentabilidad)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReporteRentabilidadPlatoDTO> consultarRentabilidadApi(
+            LocalDate desde,
+            LocalDate hasta,
+            Long idUnidad) {
+        if (desde != null && hasta != null && desde.isAfter(hasta)) {
+            throw new IllegalArgumentException(
+                    "La fecha inicial no puede ser posterior a la fecha final.");
+        }
+        if (idUnidad != null && idUnidad <= 0) {
+            throw new IllegalArgumentException(
+                    "El ID de la unidad debe ser positivo.");
+        }
+
+        return platoRepository.buscarRentabilidadApi(desde, hasta, idUnidad)
                 .stream()
                 .map(this::toReporteRentabilidad)
                 .toList();

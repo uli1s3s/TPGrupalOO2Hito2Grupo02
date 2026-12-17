@@ -2,6 +2,7 @@
 package com.unla.ghsicilianotfi.controllers.api.v1;
 
 import com.unla.ghsicilianotfi.dtos.PlatoFormDTO;
+import com.unla.ghsicilianotfi.dtos.ReporteRentabilidadPlatoDTO;
 import com.unla.ghsicilianotfi.services.implementation.PlatoService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -22,12 +23,14 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -215,6 +218,51 @@ public class PlatoRestController {
         }
 
         return ResponseEntity.ok(platos);
+    }
+
+    @Operation(
+            summary = "Consultar rentabilidad de platos",
+            description = "Devuelve la rentabilidad de los platos registrados, ordenada por "
+                    + "ganancia histórica. "
+                    + "La rentabilidad unitaria usa el precio y costo actuales; "
+                    + "los totales históricos usan los valores guardados en cada pedido."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Reporte de rentabilidad obtenido correctamente",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            array = @ArraySchema(
+                                    schema = @Schema(
+                                            implementation = ReporteRentabilidadPlatoDTO.class
+                                    )
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Rango de fechas inválido o ID de unidad no positivo",
+                    content = @Content
+            ),
+    })
+    @GetMapping(value = "/rentabilidad", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<List<ReporteRentabilidadPlatoDTO>> consultarRentabilidad(
+            @Parameter(description = "Fecha inicial inclusiva del período", example = "2026-11-01")
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate desde,
+
+            @Parameter(description = "Fecha final inclusiva del período", example = "2026-11-30")
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate hasta,
+
+            @Parameter(description = "Filtra los resultados por unidad de venta", example = "6")
+            @RequestParam(required = false)
+            Long idUnidad) {
+        return ResponseEntity.ok(
+                platoService.consultarRentabilidadApi(desde, hasta, idUnidad));
     }
 
     // ==========================================
