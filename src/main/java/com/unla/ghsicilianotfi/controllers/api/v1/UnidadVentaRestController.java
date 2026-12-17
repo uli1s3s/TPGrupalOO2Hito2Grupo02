@@ -19,6 +19,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import org.springframework.web.bind.annotation.RequestParam;
+
 import java.util.List;
 
 @RestController
@@ -81,6 +85,79 @@ public class UnidadVentaRestController {
 
         return ResponseEntity.ok(respuesta);
     }
+    
+    // ==========================================
+    // GET - FILTRAR UNIDADES
+    // ==========================================
+
+    @Operation(
+            summary = "Filtrar unidades de venta",
+            description = "Consulta unidades de venta con filtros opcionales y combinables: festival, tipo, "
+                    + "superficie minima, electricidad (solo Food Trucks) y cantidad minima de carpas "
+                    + "(solo Puestos Desmontables). Si no se envia ningun filtro, devuelve todas."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Consulta realizada correctamente (puede devolver una lista vacia)",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            array = @ArraySchema(schema = @Schema(implementation = UnidadVentaRespuesta.class))
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Parametros invalidos (tipo inexistente, valores negativos o festival inexistente)",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            examples = @ExampleObject(
+                                    name = "Tipo invalido",
+                                    value = """
+                                            {
+                                              "timestamp": "2026-12-16T22:30:00",
+                                              "status": 400,
+                                              "error": "Bad Request",
+                                              "mensaje": "El tipo debe ser FOOD_TRUCK o PUESTO_DESMONTABLE"
+                                            }
+                                            """
+                            )
+                    )
+            )
+    })
+    @GetMapping(value = "/filtrar", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<List<UnidadVentaRespuesta>> filtrarUnidades(
+
+            @Parameter(description = "ID del festival en el que participa la unidad. Ej: 2")
+            @RequestParam(name = "idFestival", required = false)
+            Long idFestival,
+
+            @Parameter(
+                    description = "Tipo de unidad",
+                    schema = @Schema(allowableValues = {"FOOD_TRUCK", "PUESTO_DESMONTABLE"})
+            )
+            @RequestParam(name = "tipo", required = false)
+            String tipo,
+
+            @Parameter(description = "Superficie minima en m2 (incluida). Ej: 15")
+            @RequestParam(name = "superficieMinima", required = false)
+            Float superficieMinima,
+
+            @Parameter(description = "Solo Food Trucks: true = con electricidad, false = sin electricidad")
+            @RequestParam(name = "electricidad", required = false)
+            Boolean electricidad,
+
+            @Parameter(description = "Solo Puestos Desmontables: cantidad minima de carpas (incluida). Ej: 2")
+            @RequestParam(name = "cantidadCarpasMinima", required = false)
+            Integer cantidadCarpasMinima) {
+
+        List<UnidadVentaRespuesta> respuesta = unidadVentaService
+                .filtrarUnidades(idFestival, tipo, superficieMinima, electricidad, cantidadCarpasMinima)
+                .stream()
+                .map(this::convertirRespuesta)
+                .toList();
+
+        return ResponseEntity.ok(respuesta);
+    }
 
     // ==========================================
     // CONVERTIR ENTIDAD -> DTO
@@ -112,5 +189,9 @@ public class UnidadVentaRestController {
                 cantidadCarpas,
                 tiempoMontajeMinutos
         );
+        
     }
+    
+    
+    
 }
