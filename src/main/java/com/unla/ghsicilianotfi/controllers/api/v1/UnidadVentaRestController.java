@@ -25,6 +25,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.Comparator;
 
+import com.unla.ghsicilianotfi.dtos.RegistroUnidadVentaDTO;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
 import java.util.List;
 
 @RestController
@@ -170,6 +176,106 @@ public class UnidadVentaRestController {
                 .toList();
 
         return ResponseEntity.ok(respuesta);
+    }
+    
+    // ==========================================
+    // POST - REGISTRAR UNIDAD DE VENTA
+    // ==========================================
+
+    @Operation(
+            summary = "Registrar una unidad de venta",
+            description = "Registra un Food Truck o un Puesto Desmontable junto con su usuario responsable "
+                    + "y lo inscribe en un festival activo. El codigo unico (FT/PD + 8 digitos) lo genera el sistema. "
+                    + "El responsable recibe por mail un codigo para verificar su cuenta."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "201",
+                    description = "Unidad registrada correctamente",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = UnidadVentaRespuesta.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Datos invalidos o reglas de negocio incumplidas "
+                            + "(festival inactivo o finalizado, email ya registrado, faltan datos del tipo elegido)",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            examples = @ExampleObject(
+                                    name = "Error de validacion",
+                                    value = """
+                                            {
+                                              "timestamp": "2026-12-17T10:00:00",
+                                              "status": 400,
+                                              "error": "Bad Request",
+                                              "mensaje": "Error de validación en los datos enviados",
+                                              "detalles": {
+                                                "nombreComercial": "El nombre comercial es obligatorio"
+                                              }
+                                            }
+                                            """
+                            )
+                    )
+            )
+    })
+    @PostMapping(
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<UnidadVentaRespuesta> registrarUnidad(
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    description = "Datos de la unidad y de su responsable. Los campos de Food Truck "
+                            + "(patente, electricidad) o de Puesto Desmontable (cantidadCarpas, "
+                            + "tiempoMontajeMinutos) son obligatorios segun el tipoUnidad elegido. "
+                            + "Los ejemplos traen valores para COMPLETAR: si se envian sin modificar, "
+                            + "la API responde 400 y no registra nada.",
+                    required = true,
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = RegistroUnidadVentaDTO.class),
+                            examples = {
+                                    @ExampleObject(
+                                            name = "Food Truck (completar)",
+                                            value = """
+                                                    {
+                                                      "tipoUnidad": "FOOD_TRUCK",
+                                                      "nombreComercial": "COMPLETAR - nombre comercial",
+                                                      "superficieM2": 0,
+                                                      "patente": "COMPLETAR",
+                                                      "electricidad": false,
+                                                      "emailResponsable": "completar@ejemplo.com",
+                                                      "contrasenaResponsable": "COMPLETAR",
+                                                      "idFestival": 0
+                                                    }
+                                                    """
+                                    ),
+                                    @ExampleObject(
+                                            name = "Puesto Desmontable (completar)",
+                                            value = """
+                                                    {
+                                                      "tipoUnidad": "PUESTO_DESMONTABLE",
+                                                      "nombreComercial": "COMPLETAR - nombre comercial",
+                                                      "superficieM2": 0,
+                                                      "cantidadCarpas": 0,
+                                                      "tiempoMontajeMinutos": 0,
+                                                      "emailResponsable": "completar@ejemplo.com",
+                                                      "contrasenaResponsable": "COMPLETAR",
+                                                      "idFestival": 0
+                                                    }
+                                                    """
+                                    )
+                            }
+                    )
+            )
+            @Valid @RequestBody RegistroUnidadVentaDTO datos) {
+
+        UnidadVenta guardada = unidadVentaService.registrarUnidad(datos);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(convertirRespuesta(guardada));
     }
 
     // ==========================================
