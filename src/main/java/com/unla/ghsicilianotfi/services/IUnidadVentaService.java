@@ -77,5 +77,9 @@ public interface IUnidadVentaService {
     // Devuelve Optional vacio si no existe la unidad
     Optional<UnidadVenta> desinscribirDeFestival(Long idUnidad, Long idFestival);
     
+    // Elimina fisicamente una unidad. Devuelve false si no existe
+    // Si la unidad tiene pedidos, platos, cierres de caja o liquidaciones, la base rechaza el borrado
+    boolean eliminarUnidad(Long idUnidad);
+    
 }
 

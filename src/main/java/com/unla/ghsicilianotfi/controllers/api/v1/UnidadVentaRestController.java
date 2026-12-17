@@ -590,7 +590,55 @@ public class UnidadVentaRestController {
         return ResponseEntity.ok(convertirRespuesta(unidad));
     }
     
-    
+    // ==========================================
+    // DELETE - ELIMINAR UNIDAD DE VENTA
+    // ==========================================
+
+    @Operation(
+            summary = "Eliminar una unidad de venta",
+            description = "Elimina fisicamente una unidad de venta. Sus inscripciones a festivales se borran y sus "
+                    + "empleados quedan disponibles. Si la unidad tiene pedidos, platos, cierres de caja o "
+                    + "liquidaciones registradas, no se puede eliminar. La cuenta del responsable no se elimina."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "Unidad eliminada correctamente (sin contenido)"),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "No existe una unidad de venta con el id indicado",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE)
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "La unidad tiene pedidos, platos, cierres de caja o liquidaciones registradas",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            examples = @ExampleObject(
+                                    name = "Con referencias",
+                                    value = """
+                                            {
+                                              "timestamp": "2026-12-17T10:00:00",
+                                              "status": 409,
+                                              "error": "Conflict",
+                                              "mensaje": "No se puede completar la operación por referencias activas en la base de datos"
+                                            }
+                                            """
+                            )
+                    )
+            )
+    })
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminarUnidad(
+
+            @Parameter(description = "ID de la unidad de venta a eliminar")
+            @PathVariable(name = "id")
+            Long id) {
+
+        if (!unidadVentaService.eliminarUnidad(id)) {
+            throw new RecursoNoEncontradoException("No existe una unidad de venta con id " + id);
+        }
+
+        return ResponseEntity.noContent().build();
+    }
     
  }
     

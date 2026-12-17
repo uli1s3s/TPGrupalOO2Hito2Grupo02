@@ -773,4 +773,25 @@ public class UnidadVentaService implements IUnidadVentaService {
         return Optional.of(unidadVentaRepository.save(unidad));
     }
     
+    @Override
+    @Transactional
+    public boolean eliminarUnidad(Long idUnidad) {
+
+        // La unidad tiene que existir (si no, false -> 404)
+        Optional<UnidadVenta> resultado = unidadVentaRepository.findById(idUnidad);
+        if (resultado.isEmpty()) {
+            return false;
+        }
+
+        // Borrar la unidad. Hibernate tambien borra sus filas en festival_unidad
+        // y deja libres a sus empleados (id_unidad = null), porque esas relaciones son de la unidad
+        unidadVentaRepository.delete(resultado.get());
+
+        // Forzar el DELETE ahora: si la base lo rechaza (pedidos, platos, cierres o liquidaciones),
+        // el error sale aca adentro y la API responde 409
+        unidadVentaRepository.flush();
+
+        return true;
+    }
+    
 }
