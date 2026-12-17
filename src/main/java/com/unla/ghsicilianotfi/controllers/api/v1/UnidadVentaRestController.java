@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.Comparator;
 
 import java.util.List;
 
@@ -42,7 +44,12 @@ public class UnidadVentaRestController {
     // ==========================================
     // DTO DE RESPUESTA
     // ==========================================
-
+    
+    public record FestivalResumen(
+            Long idFestival,
+            String nombre
+    ) {}
+    
     public record UnidadVentaRespuesta(
             Long idUnidad,
             String codigoUnico,
@@ -54,7 +61,9 @@ public class UnidadVentaRestController {
             Boolean electricidad,
             // Solo Puesto Desmontable (null si es food truck)
             Integer cantidadCarpas,
-            Integer tiempoMontajeMinutos
+            Integer tiempoMontajeMinutos,
+            // Festivales en los que participa la unidad
+            List<FestivalResumen> festivales
     ) {}
 
     // ==========================================
@@ -75,7 +84,10 @@ public class UnidadVentaRestController {
                     )
             )
     })
+    
+    
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
+    @Transactional(readOnly = true)
     public ResponseEntity<List<UnidadVentaRespuesta>> listarUnidades() {
 
         List<UnidadVentaRespuesta> respuesta = unidadVentaService.listarUnidades()
@@ -125,6 +137,7 @@ public class UnidadVentaRestController {
             )
     })
     @GetMapping(value = "/filtrar", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Transactional(readOnly = true)
     public ResponseEntity<List<UnidadVentaRespuesta>> filtrarUnidades(
 
             @Parameter(description = "ID del festival en el que participa la unidad. Ej: 2")
@@ -178,6 +191,13 @@ public class UnidadVentaRestController {
             tiempoMontajeMinutos = puesto.getTiempoMontajeMinutos();
         }
 
+        // Festivales de la unidad, ordenados por id
+        List<FestivalResumen> festivales = unidad.getFestivales()
+                .stream()
+                .map(f -> new FestivalResumen(f.getIdFestival(), f.getNombre()))
+                .sorted(Comparator.comparing(FestivalResumen::idFestival))
+                .toList();
+
         return new UnidadVentaRespuesta(
                 unidad.getIdUnidad(),
                 unidad.getCodigoUnico(),
@@ -187,11 +207,12 @@ public class UnidadVentaRestController {
                 patente,
                 electricidad,
                 cantidadCarpas,
-                tiempoMontajeMinutos
+                tiempoMontajeMinutos,
+                festivales
         );
-        
     }
+        
+ }
     
     
     
-}
