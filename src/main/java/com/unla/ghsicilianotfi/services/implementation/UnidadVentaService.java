@@ -719,4 +719,58 @@ public class UnidadVentaService implements IUnidadVentaService {
         return Optional.of(unidadVentaRepository.save(unidad));
     }
     
+    @Override
+    @Transactional
+    public Optional<UnidadVenta> desinscribirDeFestival(Long idUnidad, Long idFestival) {
+
+        // La unidad tiene que existir (si no, caja vacia -> 404)
+        Optional<UnidadVenta> resultado = unidadVentaRepository.findById(idUnidad);
+        if (resultado.isEmpty()) {
+            return Optional.empty();
+        }
+        UnidadVenta unidad = resultado.get();
+
+        // El festival tiene que existir
+        Festival festival = festivalRepository.findById(idFestival)
+                .orElseThrow(() -> new IllegalArgumentException("El festival seleccionado no existe"));
+
+        // La unidad tiene que estar inscripta en ese festival
+        Festival inscripcion = unidad.getFestivales()
+                .stream()
+                .filter(f -> f.getIdFestival().equals(idFestival))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "La unidad no participa del festival " + festival.getNombre()));
+
+        //Si el festival ya termino, esa participacion es historia: no se modifica
+        if (festival.getFechaFin().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException(
+                    "El festival " + festival.getNombre() + " ya finalizó: su participación no se puede modificar");
+        }
+
+        // Si ya trabajo en ese festival, sacarla dejaria pedidos o liquidaciones sin sentido
+        if (unidadVentaRepository.contarPedidosEnFestival(idUnidad, idFestival) > 0) {
+            throw new IllegalArgumentException(
+                    "La unidad tiene pedidos registrados en el festival " + festival.getNombre()
+                            + ": no se puede desinscribir");
+        }
+        if (unidadVentaRepository.contarLiquidacionesEnFestival(idUnidad, idFestival) > 0) {
+            throw new IllegalArgumentException(
+                    "La unidad tiene liquidaciones de sueldo en el festival " + festival.getNombre()
+                            + ": no se puede desinscribir");
+        }
+
+        // Siempre tiene que quedar en al menos un festival (igual que en el alta)
+        if (unidad.getFestivales().size() == 1) {
+            throw new IllegalArgumentException(
+                    "La unidad debe participar en al menos un festival. "
+                            + "Para dejar de participar en todos, eliminala.");
+        }
+
+        // Quitar el festival desde el lado dueno de la relacion
+        unidad.getFestivales().remove(inscripcion);
+
+        return Optional.of(unidadVentaRepository.save(unidad));
+    }
+    
 }

@@ -35,6 +35,7 @@ import com.unla.ghsicilianotfi.dtos.ModificacionUnidadVentaDTO;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 
 import java.util.List;
 
@@ -526,8 +527,71 @@ public class UnidadVentaRestController {
 
         return ResponseEntity.ok(convertirRespuesta(unidad));
     }
+    // ==========================================
+    // DELETE - DESINSCRIBIR UNIDAD DE UN FESTIVAL
+    // ==========================================
+
+    @Operation(
+            summary = "Desinscribir una unidad de venta de un festival",
+            description = "Quita un festival de la lista de festivales de una unidad (borra la relacion, no la unidad "
+                    + "ni el festival). No se permite si el festival ya finalizo, si la unidad tiene pedidos o "
+                    + "liquidaciones en ese festival, o si es el unico festival de la unidad."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Unidad desinscripta correctamente (la respuesta incluye la lista de festivales actualizada)",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = UnidadVentaRespuesta.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Festival inexistente o finalizado, la unidad no participa de el, tiene pedidos "
+                            + "o liquidaciones en el, o es su unico festival",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            examples = @ExampleObject(
+                                    name = "Unico festival",
+                                    value = """
+                                            {
+                                              "timestamp": "2026-12-17T10:00:00",
+                                              "status": 400,
+                                              "error": "Bad Request",
+                                              "mensaje": "La unidad debe participar en al menos un festival. Para dejar de participar en todos, eliminala."
+                                            }
+                                            """
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "No existe una unidad de venta con el id indicado",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE)
+            )
+    })
+    @DeleteMapping(value = "/{id}/festivales/{idFestival}", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Transactional
+    public ResponseEntity<UnidadVentaRespuesta> desinscribirDeFestival(
+
+            @Parameter(description = "ID de la unidad de venta")
+            @PathVariable(name = "id")
+            Long id,
+
+            @Parameter(description = "ID del festival del que se desinscribe la unidad")
+            @PathVariable(name = "idFestival")
+            Long idFestival) {
+
+        UnidadVenta unidad = unidadVentaService.desinscribirDeFestival(id, idFestival)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe una unidad de venta con id " + id));
+
+        return ResponseEntity.ok(convertirRespuesta(unidad));
+    }
     
-        
+    
+    
  }
     
     

@@ -72,5 +72,10 @@ public interface IUnidadVentaService {
     // Devuelve Optional vacio si no existe la unidad
     Optional<UnidadVenta> inscribirEnFestival(Long idUnidad, Long idFestival);
     
+    // Desinscribe una unidad de un festival. No se permite si el festival ya termino, si la unidad
+    // tiene pedidos o liquidaciones en el, o si es el unico festival de la unidad
+    // Devuelve Optional vacio si no existe la unidad
+    Optional<UnidadVenta> desinscribirDeFestival(Long idUnidad, Long idFestival);
+    
 }
 
