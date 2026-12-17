@@ -16,10 +16,16 @@ Todos los controladores bajo `controllers.api.v1` comparten un `@RestControllerA
 
 **Pull Request:** [#39 - Manejo global de errores con @RestControllerAdvice](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/39)
 
-### Endpoints por Integrante
+## Aportes por integrante
 
-#### Dylan Thomas Lopez
-- **Funcionalidad:** Gestión y consulta de Cocineros.
+---
+
+### Dylan Thomas Lopez
+
+**Aporte:** API REST de personal: cocineros, cajeros, categorías gastronómicas y consultas unificadas.
+
+#### Gestión y consulta de Cocineros
+
 - **Endpoint POST:** `POST /api/v1/cocineros`
   - **Descripción:** Registra un nuevo cocinero en el sistema. Valida mayoría de edad (mínimo 18 años), unicidad de DNI en todo el personal, unicidad de correo electrónico y existencia de la categoría gastronómica seleccionada. Genera automáticamente una cuenta de usuario con rol `EMPLEADO`, contraseña aleatoria de 8 caracteres y envía las credenciales por correo electrónico.
   - **Ejemplo de Payload (Request Body JSON):**
@@ -58,7 +64,7 @@ Todos los controladores bajo `controllers.api.v1` comparten un `@RestControllerA
 
 **Pull Request:** [#35 - API REST de Cocineros](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/35) · [#43 - Eliminación de usuario asociado al borrar personal](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/43)
 
-##### Gestión y consulta de Cajeros
+#### Gestión y consulta de Cajeros
 - **Endpoint POST:** `POST /api/v1/cajeros`
   - **Descripción:** Registra un nuevo cajero en el sistema. Valida mayoría de edad (mínimo 18 años), unicidad de DNI en todo el personal y unicidad de correo electrónico. Genera automáticamente una cuenta de usuario con rol `EMPLEADO`, contraseña aleatoria de 8 caracteres y envía las credenciales por correo electrónico.
   - **Ejemplo de Payload (Request Body JSON):**
@@ -96,7 +102,7 @@ Todos los controladores bajo `controllers.api.v1` comparten un `@RestControllerA
 
 **Pull Request:** [#36 - API REST de Cajeros](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/36) · [#43 - Eliminación de usuario asociado al borrar personal](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/43)
 
-##### Gestión y consulta de Categorías de Cocinero
+#### Gestión y consulta de Categorías de Cocinero
 - **Endpoints disponibles:**
   - `GET /api/v1/categorias-cocinero`: Listado completo de categorías gastronómicas disponibles (útil para obtener los IDs válidos al dar de alta un cocinero).
   - `GET /api/v1/categorias-cocinero/{id}`: Detalle de una categoría según su ID único.
@@ -106,7 +112,7 @@ Todos los controladores bajo `controllers.api.v1` comparten un `@RestControllerA
 
 **Pull Request:** [#37 - API REST de Categorías de Cocinero](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/37)
 
-##### Consulta unificada de Personal (Cocineros y Cajeros)
+#### Consulta unificada de Personal (Cocineros y Cajeros)
 - **Endpoint GET con Filtros:** `GET /api/v1/personal/filtrar`
   - **Descripción:** Permite consultar y filtrar de forma unificada entre cocineros y cajeros mediante Query Parameters combinables (todos opcionales).
   - **Parámetros de búsqueda disponibles:**
@@ -124,7 +130,101 @@ Todos los controladores bajo `controllers.api.v1` comparten un `@RestControllerA
 
 
 
-#### Ulises Matias Izquierdo
+---
+
+### Martin Julian Lucarelli
+
+**Funcionalidad:** Consulta, alta, activación, desactivación y eliminación de festivales mediante API REST.
+
+**Controlador:** `FestivalRestController`
+
+#### Gestión y consulta de Festivales
+
+Los endpoints de festivales utilizan la ruta base `/api/v1/festivales`. Las respuestas de consulta incluyen datos del festival, costos configurados y unidades asociadas.
+
+##### Listar festivales
+
+- **Endpoint GET:** `GET /api/v1/festivales`
+- **Descripción:** Devuelve los festivales registrados. Admite el parámetro opcional `soloActivos` (*Boolean*, por defecto `false`).
+- **Ejemplo de consulta:** `GET /api/v1/festivales?soloActivos=true`
+- **Respuesta exitosa:** `200 OK`, con una lista de festivales. Si no hay resultados, devuelve una lista vacía (`[]`).
+
+##### Consultar festival por ID
+
+- **Endpoint GET:** `GET /api/v1/festivales/{id}`
+- **Descripción:** Devuelve el detalle de un festival, incluidos sus costos y unidades asociadas.
+- **Respuestas HTTP:**
+  - `200 OK`: festival encontrado.
+  - `404 Not Found`: no existe un festival con ese ID.
+
+##### Crear festival
+
+- **Endpoint POST:** `POST /api/v1/festivales`
+- **Descripción:** Crea un festival; el ID se genera automáticamente y no debe enviarse. Se pueden informar costos y unidades; para crear sin unidades, enviar `"idUnidades": []`.
+- Valida que el nombre, la temporada y las fechas estén informados, y que la fecha de fin no sea anterior a la de inicio.
+- **Respuesta exitosa:** `201 Created`, con el festival creado.
+
+**Ejemplo de Payload (Request Body JSON):**
+
+```json
+{
+  "nombre": "Festival de Verano",
+  "temporada": "2026",
+  "fechaInicio": "2026-12-20",
+  "fechaFin": "2026-12-31",
+  "activo": true,
+  "costos": [
+    {
+      "tipoCosto": "POR_SUPERFICIE",
+      "tipoUnidadAplicable": "TODAS",
+      "monto": 1500.00,
+      "aplicar": true
+    }
+  ],
+  "idUnidades": []
+}
+```
+
+**Respuestas HTTP:**
+
+- `400 Bad Request`: datos inválidos o alguna unidad indicada no existe.
+- `409 Conflict`: conflicto de integridad en la base de datos.
+
+##### Desactivar festival
+
+- **Endpoint PATCH:** `PATCH /api/v1/festivales/{id}/baja`
+- **Descripción:** Marca como inactivo un festival activo. No requiere Request Body.
+- **Respuestas HTTP:**
+  - `200 OK`: cuerpo `"Festival desactivado correctamente"`.
+  - `400 Bad Request`: el festival ya se encontraba inactivo.
+  - `404 Not Found`: no existe un festival con ese ID.
+
+##### Activar festival
+
+- **Endpoint PATCH:** `PATCH /api/v1/festivales/{id}/alta`
+- **Descripción:** Marca como activo un festival inactivo. No requiere Request Body.
+- **Respuestas HTTP:**
+  - `200 OK`: cuerpo `"Festival activado correctamente"`.
+  - `400 Bad Request`: el festival ya se encontraba activo.
+  - `404 Not Found`: no existe un festival con ese ID.
+
+##### Eliminación física de festival
+
+- **Endpoint DELETE:** `DELETE /api/v1/festivales/{id}`
+- **Descripción:** Elimina físicamente el festival y sus costos, y quita las asociaciones con unidades. No se permite eliminar festivales que tengan pedidos asociados, para conservar el historial.
+- **Respuestas HTTP:**
+  - `200 OK`: cuerpo `"Festival eliminado correctamente"`.
+  - `404 Not Found`: no existe un festival con ese ID.
+  - `409 Conflict`: el festival tiene pedidos asociados.
+
+**Pull Requests:**
+
+- [#42 - feat(festival): endpoints festivales](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/42)
+- [#44 - feat(Festival): Eliminar festival y activar festival](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/44)
+
+---
+
+### Ulises Matias Izquierdo
 
 **Funcionalidades:** Registro y consulta de pedidos, gestión y consulta de platos mediante API REST.
 
@@ -132,11 +232,9 @@ Todos los controladores bajo `controllers.api.v1` comparten un `@RestControllerA
 - `PedidoRestController`
 - `PlatoRestController`
 
----
+#### Gestión y consulta de Pedidos
 
-### Gestión y consulta de Pedidos
-
-#### Registrar pedido
+##### Registrar pedido
 
 - **Endpoint POST:** `POST /api/v1/pedidos`
 - **Descripción:** Permite registrar un pedido indicando el usuario del empleado, el festival, la unidad de venta y los platos solicitados.
@@ -172,7 +270,7 @@ Todos los controladores bajo `controllers.api.v1` comparten un `@RestControllerA
 
 *El usuario, festival, unidad y platos deben corresponder a registros válidos de la base de datos.*
 
-#### Validación de roles y manejo de errores
+##### Validación de roles y manejo de errores
 
 Se incorporó una validación adicional en `PedidoRestController` para comprobar el rol del usuario antes de registrar un pedido, sin modificar la lógica existente de `PedidoService`.
 
@@ -213,7 +311,7 @@ Se incorporó una validación adicional en `PedidoRestController` para comprobar
 
 **Pull Request:** [#48 - Validaciones de roles y respuestas de error en Pedido](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/48)
 
-#### Consultar pedidos con filtros
+##### Consultar pedidos con filtros
 
 - **Endpoint GET:** `GET /api/v1/pedidos`
 - **Descripción:** Permite consultar pedidos utilizando cinco filtros opcionales y combinables.
@@ -240,7 +338,7 @@ Cuando se utilizan filtros generales sin indicar `idPedido`, una consulta sin co
 
 **Pull Request:** [#40 - API REST de Pedidos](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/40)
 
-#### Consultar pedidos por plato
+##### Consultar pedidos por plato
 
 - **Endpoint GET:** `GET /api/v1/pedidos/por-plato`
 - **Descripción:** Permite consultar los pedidos que contienen un plato determinado, con filtros adicionales por festival y unidad de venta.
@@ -263,7 +361,7 @@ Cuando se utilizan filtros generales sin indicar `idPedido`, una consulta sin co
 
 **Pull Request:** [#41 - Consulta de pedidos por plato](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/41)
 
-#### Pruebas realizadas en Pedido
+##### Pruebas realizadas en Pedido
 
 Se realizaron pruebas funcionales desde Swagger para verificar:
 
@@ -282,13 +380,13 @@ Se realizaron pruebas funcionales desde Swagger para verificar:
 
 ---
 
-### Gestión y consulta de Platos
+#### Gestión y consulta de Platos
 
 **Funcionalidad:** Administración y consulta de platos mediante API REST, incluyendo altas, modificaciones, bajas lógicas, reactivaciones y eliminación física.
 
 **Controlador:** `PlatoRestController`
 
-#### Registrar plato
+##### Registrar plato
 
 - **Endpoint POST:** `POST /api/v1/platos`
 - **Descripción:** Registra un nuevo plato asociado a una unidad de venta.
@@ -307,7 +405,7 @@ Se realizaron pruebas funcionales desde Swagger para verificar:
 }
 ```
 
-#### Consultar platos con filtros
+##### Consultar platos con filtros
 
 - **Endpoint GET:** `GET /api/v1/platos`
 - **Descripción:** Permite consultar platos mediante cinco filtros opcionales y combinables.
@@ -330,7 +428,22 @@ Se realizaron pruebas funcionales desde Swagger para verificar:
 - `400 Bad Request`: parámetros inválidos.
 - `404 Not Found`: no se encontraron coincidencias para el ID indicado.
 
-#### Actualizar plato
+##### Consultar rentabilidad de platos
+
+- **Endpoint GET:** `GET /api/v1/platos/rentabilidad`
+- **Descripción:** Devuelve el reporte de rentabilidad de platos, ordenado por ganancia histórica. Si no se indican filtros, incluye todas las unidades.
+- **Parámetros opcionales:**
+  - `desde` (*LocalDate*): fecha inicial inclusiva del período, formato `YYYY-MM-DD`.
+  - `hasta` (*LocalDate*): fecha final inclusiva del período, formato `YYYY-MM-DD`.
+  - `idUnidad` (*Long*): limita el reporte a una unidad de venta.
+- La rentabilidad por unidad y el margen porcentual utilizan el precio y costo actuales del plato. Las cantidades, la facturación y la rentabilidad total usan los valores históricos guardados en cada pedido.
+- La respuesta contiene, entre otros datos, `cantidadVendida`, `facturacionTotal`, `rentabilidadTotal`, `rentabilidadUnitaria` y `margenPorcentaje`.
+- **Ejemplo de consulta:** `GET /api/v1/platos/rentabilidad?desde=2026-11-01&hasta=2026-11-30&idUnidad=6`
+- **Respuestas HTTP:**
+  - `200 OK`: reporte obtenido correctamente; devuelve una lista vacía si no hay platos para la unidad consultada.
+  - `400 Bad Request`: el rango de fechas es inválido o el ID de unidad no es positivo.
+
+##### Actualizar plato
 
 - **Endpoint PUT:** `PUT /api/v1/platos/{id}`
 - **Descripción:** Permite modificar nombre, precio de venta, costo de producción y unidad de venta.
@@ -339,7 +452,7 @@ Se realizaron pruebas funcionales desde Swagger para verificar:
 - **Respuesta exitosa:** `200 OK`.
 - **Conflicto:** `409 Conflict` cuando el cambio es incompatible con los pedidos históricos.
 
-#### Baja lógica de plato
+##### Baja lógica de plato
 
 - **Endpoint PATCH:** `PATCH /api/v1/platos/{id}/desactivar`
 - **Descripción:** Desactiva un plato utilizando únicamente su ID.
@@ -348,7 +461,7 @@ Se realizaron pruebas funcionales desde Swagger para verificar:
 - No requiere Request Body.
 - **Respuesta exitosa:** `200 OK`.
 
-#### Reactivación de plato
+##### Reactivación de plato
 
 - **Endpoint PATCH:** `PATCH /api/v1/platos/{id}/activar`
 - **Descripción:** Reactiva un plato utilizando únicamente su ID.
@@ -356,7 +469,7 @@ Se realizaron pruebas funcionales desde Swagger para verificar:
 - No requiere Request Body.
 - **Respuesta exitosa:** `200 OK`.
 
-#### Eliminación física de plato
+##### Eliminación física de plato
 
 - **Endpoint DELETE:** `DELETE /api/v1/platos/{id}`
 - **Descripción:** Elimina físicamente un plato únicamente cuando no tiene detalles de pedidos asociados.
@@ -364,7 +477,7 @@ Se realizaron pruebas funcionales desde Swagger para verificar:
 - **Respuesta exitosa:** `204 No Content`.
 - **Conflicto:** `409 Conflict` si el plato tiene pedidos históricos.
 
-#### Pruebas y validaciones de Plato
+##### Pruebas y validaciones de Plato
 
 Se incorporaron pruebas automatizadas relacionadas con la rentabilidad de platos:
 
@@ -377,16 +490,13 @@ Los endpoints están documentados mediante Swagger, incluyendo parámetros, ejem
 
 ---
 
-
-#### Valentín Noel Hurtado
+### Valentín Noel Hurtado
 
 **Funcionalidad:** Registro, consulta, modificación, inscripción a festivales y baja de unidades de venta (Food Trucks y Puestos Desmontables) mediante API REST.
 
 **Controlador:** `UnidadVentaRestController`
 
----
-
-### Gestión y consulta de Unidades de Venta
+#### Gestión y consulta de Unidades de Venta
 
 Todos los endpoints responden con un DTO propio (`UnidadVentaRespuesta`) que incluye los datos comunes de la unidad, los datos propios de cada tipo (en `null` cuando no corresponden) y la lista de festivales en los que participa.
 
@@ -412,7 +522,7 @@ Todos los endpoints responden con un DTO propio (`UnidadVentaRespuesta`) que inc
 }
 ```
 
-#### Registrar unidad de venta
+##### Registrar unidad de venta
 
 - **Endpoint POST:** `POST /api/v1/unidades-venta`
 - **Descripción:** Registra un Food Truck o un Puesto Desmontable junto con su usuario responsable y lo inscribe en un festival.
@@ -449,7 +559,7 @@ Todos los endpoints responden con un DTO propio (`UnidadVentaRespuesta`) que inc
 
 **Pull Request:** [#47 - POST para registrar unidades de venta](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/47)
 
-#### Consultar unidades de venta con filtros (Requisito Hito 3)
+##### Consultar unidades de venta con filtros (Requisito Hito 3)
 
 - **Endpoint GET:** `GET /api/v1/unidades-venta/filtrar`
 - **Descripción:** Permite consultar unidades de venta mediante cinco filtros opcionales y combinables. Si no se envía ningún filtro, devuelve todas las unidades.
@@ -477,12 +587,12 @@ Todos los endpoints responden con un DTO propio (`UnidadVentaRespuesta`) que inc
 
 **Pull Request:** [#46 - GET de listado y filtros de unidades de venta](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/46)
 
-#### Otros endpoints GET de Unidades de Venta
+##### Otros endpoints GET de Unidades de Venta
 
 - `GET /api/v1/unidades-venta`: listado general de todas las unidades de venta, sean Food Trucks o Puestos Desmontables.
 - `GET /api/v1/unidades-venta/{id}`: retorna el detalle de una unidad de venta según su ID (`404` si no existe). Su respuesta puede copiarse y pegarse en el cuerpo del `PUT` para editar solo lo necesario, ya que los campos no editables se ignoran.
 
-#### Actualizar unidad de venta
+##### Actualizar unidad de venta
 
 - **Endpoint PUT:** `PUT /api/v1/unidades-venta/{id}`
 - **Descripción:** Modifica los datos editables de una unidad: nombre comercial, superficie y los datos propios de su tipo.
@@ -509,7 +619,7 @@ Todos los endpoints responden con un DTO propio (`UnidadVentaRespuesta`) que inc
 - `400 Bad Request`: datos inválidos o faltan los datos propios del tipo de la unidad.
 - `404 Not Found`: no existe una unidad de venta con el ID indicado.
 
-#### Inscribir unidad de venta en un festival
+##### Inscribir unidad de venta en un festival
 
 - **Endpoint PATCH:** `PATCH /api/v1/unidades-venta/{id}/festivales/{idFestival}`
 - **Descripción:** Agrega un festival a la lista de festivales de una unidad existente, sin modificar ningún otro dato.
@@ -524,7 +634,7 @@ Todos los endpoints responden con un DTO propio (`UnidadVentaRespuesta`) que inc
 - `400 Bad Request`: festival inexistente, inactivo o finalizado, o la unidad ya participa de ese festival.
 - `404 Not Found`: no existe una unidad de venta con el ID indicado.
 
-#### Desinscribir unidad de venta de un festival
+##### Desinscribir unidad de venta de un festival
 
 - **Endpoint DELETE:** `DELETE /api/v1/unidades-venta/{id}/festivales/{idFestival}`
 - **Descripción:** Quita un festival de la lista de festivales de una unidad. Elimina la relación, no la unidad ni el festival.
@@ -541,7 +651,7 @@ Todos los endpoints responden con un DTO propio (`UnidadVentaRespuesta`) que inc
 - `400 Bad Request`: festival inexistente o finalizado, la unidad no participa de ese festival, tiene pedidos o liquidaciones en él, o es su único festival.
 - `404 Not Found`: no existe una unidad de venta con el ID indicado.
 
-#### Eliminación física de unidad de venta
+##### Eliminación física de unidad de venta
 
 - **Endpoint DELETE:** `DELETE /api/v1/unidades-venta/{id}`
 - **Descripción:** Elimina físicamente una unidad de venta de la base de datos.
@@ -558,7 +668,7 @@ Todos los endpoints responden con un DTO propio (`UnidadVentaRespuesta`) que inc
 
 **Pull Request:** [#49 - GET por id, PUT, PATCH y DELETE de unidades de venta](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/49)
 
-#### Pruebas realizadas en Unidad de Venta
+##### Pruebas realizadas en Unidad de Venta
 
 Se realizaron pruebas funcionales desde Swagger para verificar:
 
@@ -575,14 +685,16 @@ Se realizaron pruebas funcionales desde Swagger para verificar:
 
 ---
 
-### Pull Requests de las funcionalidades desarrolladas
+## Pull Requests de las funcionalidades desarrolladas
 
 | PR | Descripción |
 |----|-------------|
 | [#40](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/40) | Implementación de API REST de Pedido y consulta con cinco filtros. |
 | [#41](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/41) | Consulta de pedidos por plato con filtros adicionales. |
+| [#42](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/42) | GET para listar y consultar festivales por ID, POST para dar de alta y PATCH para desactivar. |
+| [#44](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/44) | PATCH para activar y DELETE para eliminar físicamente un festival. |
 | [#45](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/45) | API REST de Plato y pruebas automatizadas de rentabilidad. |
-| [#48](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/48) | Validaciones de roles y mejoras en las respuestas de error de Pedido. |
 | [#46](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/46) | `UnidadVentaRestController` con GET de listado y GET con cinco filtros combinables. |
 | [#47](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/47) | POST para registrar unidades de venta. |
+| [#48](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/48) | Validaciones de roles y mejoras en las respuestas de error de Pedido. |
 | [#49](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/49) | GET por id, PUT, PATCH y DELETE para modificar, inscribir/desinscribir en festivales y eliminar unidades de venta. |
