@@ -5,23 +5,23 @@ import com.unla.ghsicilianotfi.dtos.DetallePedidoDTO;
 import com.unla.ghsicilianotfi.dtos.RegistrarPedidoDTO;
 import com.unla.ghsicilianotfi.entities.DetallePedido;
 import com.unla.ghsicilianotfi.entities.Pedido;
+import com.unla.ghsicilianotfi.entities.Usuario;
+import com.unla.ghsicilianotfi.repositories.IUsuarioRepository;
 import com.unla.ghsicilianotfi.services.implementation.PedidoService;
-
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.media.ArraySchema;
-import io.swagger.v3.oas.annotations.media.ExampleObject;
-
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -48,6 +48,13 @@ public class PedidoRestController {
     public PedidoRestController(PedidoService pedidoService) {
         this.pedidoService = pedidoService;
     }
+
+    // ==========================================
+    // REPOSITORIO PARA VALIDAR ROL DEL USUARIO
+    // ==========================================
+
+    @Autowired
+    private IUsuarioRepository usuarioRepository;
 
     // ==========================================
     // DTO DE ENTRADA
@@ -101,8 +108,10 @@ public class PedidoRestController {
     @Operation(
             summary = "Registrar un pedido",
             description = "Registra un pedido con sus platos y cantidades. "
-                    + "Verifica el festival, la unidad, el empleado, "
-                    + "la disponibilidad de los platos y el estado de la caja."
+                    + "Verifica que el usuario indicado tenga rol EMPLEADO, "
+                    + "que pertenezca a la unidad seleccionada, "
+                    + "la disponibilidad de los platos "
+                    + "y el estado de la caja."
     )
     @ApiResponses(value = {
 
@@ -150,7 +159,28 @@ public class PedidoRestController {
                                               "timestamp": "2026-12-12T19:30:00",
                                               "status": 400,
                                               "error": "Bad Request",
-                                              "mensaje": "Debe indicar el usuario del empleado"
+                                              "mensaje": "El empleado no tiene una unidad de venta asignada"
+                                            }
+                                            """
+                            )
+                    )
+            ),
+
+            // NUEVO - ERROR POR ROL NO PERMITIDO
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "El usuario indicado no tiene rol EMPLEADO",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            examples = @ExampleObject(
+                                    name = "Usuario sin rol empleado",
+                                    value = """
+                                            {
+                                              "timestamp": "2026-12-17T00:00:00",
+                                              "status": 403,
+                                              "error": "Forbidden",
+                                              "mensaje": "El usuario no tiene permisos para registrar pedidos. Esta operación es exclusiva de empleados.",
+                                              "path": "/api/v1/pedidos"
                                             }
                                             """
                             )
@@ -167,7 +197,8 @@ public class PedidoRestController {
 
             @ApiResponse(
                     responseCode = "500",
-                    description = "Error interno del servidor"
+                    description = "Error interno del servidor",
+                    content = @Content
             )
     })
     @PostMapping(
@@ -177,9 +208,10 @@ public class PedidoRestController {
     public ResponseEntity<PedidoRespuesta> registrarPedido(
             @Valid @RequestBody PedidoRequest request) {
 
-        // Validaciones de estructura mediante @Valid.
-        // Las validaciones del negocio se realizan en PedidoService.
+        // Primero verificar que el usuario tenga rol EMPLEADO
+        validarRolEmpleado(request.username());
 
+        // Las validaciones del negocio siguen en PedidoService.
         RegistrarPedidoDTO datos = new RegistrarPedidoDTO();
 
         datos.setIdFestival(request.idFestival());
@@ -285,7 +317,8 @@ public class PedidoRestController {
 
             @ApiResponse(
                     responseCode = "500",
-                    description = "Error interno del servidor"
+                    description = "Error interno del servidor",
+                    content = @Content
             )
     })
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
@@ -329,7 +362,7 @@ public class PedidoRestController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate hasta) {
 
-        // Consultar pedidos a través de la capa de servicio
+        // Consultar pedidos mediante la capa de servicio
         List<Pedido> pedidos = pedidoService.consultarPedidos(
                 idPedido,
                 idFestival,
@@ -365,7 +398,6 @@ public class PedidoRestController {
 
         return ResponseEntity.ok(respuesta);
     }
-
 
     // ==========================================
     // GET - CONSULTAR PEDIDOS POR PLATO
@@ -435,12 +467,14 @@ public class PedidoRestController {
 
             @ApiResponse(
                     responseCode = "404",
-                    description = "No se encontraron pedidos para el plato y los filtros indicados"
+                    description = "No se encontraron pedidos para el plato y los filtros indicados",
+                    content = @Content
             ),
 
             @ApiResponse(
                     responseCode = "500",
-                    description = "Error interno del servidor"
+                    description = "Error interno del servidor",
+                    content = @Content
             )
     })
     @GetMapping(
@@ -479,7 +513,7 @@ public class PedidoRestController {
                 idUnidad
         );
 
-// Si no encontramos pedidos, devolver 404
+        // Si no encontramos pedidos, devolver 404
         if (pedidos.isEmpty()) {
 
             Map<String, Object> error = new LinkedHashMap<>();
@@ -493,17 +527,18 @@ public class PedidoRestController {
                             + idPlato + " con los filtros indicados."
             );
 
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body(error);
         }
 
-// Convertir los pedidos encontrados a DTO
+        // Convertir los pedidos encontrados a DTO
         List<PedidoRespuesta> respuesta = pedidos.stream()
                 .map(this::convertirRespuesta)
                 .toList();
 
         return ResponseEntity.ok(respuesta);
     }
-
 
     // ==========================================
     // CONVERTIR PEDIDO A DTO
@@ -543,4 +578,98 @@ public class PedidoRestController {
                         * detalle.getPrecioUnitario()
         );
     }
+
+    // ==========================================
+    // VALIDAR ROL DEL USUARIO
+    // ==========================================
+
+
+    private void validarRolEmpleado(String username) {
+
+        Usuario usuario = usuarioRepository
+                .findByNombreConRol(username)
+                .orElseThrow(() -> new UsuarioInexistenteException(
+                        "El usuario indicado no existe."
+                ));
+
+        // Solo los usuarios con rol EMPLEADO
+        // pueden registrar pedidos.
+        if (usuario.getRol() == null ||
+                !"EMPLEADO".equalsIgnoreCase(
+                        usuario.getRol().getNombre())) {
+
+            throw new UsuarioSinRolEmpleadoException(
+                    "El usuario no tiene permisos para registrar pedidos. "
+                            + "Esta operación es exclusiva de empleados."
+            );
+        }
+    }
+
+    // ==========================================
+    // MANEJAR ERROR POR ROL NO PERMITIDO
+    // ==========================================
+
+    @ExceptionHandler(UsuarioSinRolEmpleadoException.class)
+    public ResponseEntity<Map<String, Object>> manejarRolNoPermitido(
+            UsuarioSinRolEmpleadoException ex) {
+
+        Map<String, Object> error = new LinkedHashMap<>();
+
+        error.put("timestamp", LocalDateTime.now());
+        error.put("status", HttpStatus.FORBIDDEN.value());
+        error.put("error", HttpStatus.FORBIDDEN.getReasonPhrase());
+        error.put("mensaje", ex.getMessage());
+        error.put("path", "/api/v1/pedidos");
+
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(error);
+    }
+
+    // ==========================================
+    // EXCEPCIÓN ESPECÍFICA PARA ROLES
+    // ==========================================
+
+    public static class UsuarioSinRolEmpleadoException
+            extends RuntimeException {
+
+        public UsuarioSinRolEmpleadoException(String mensaje) {
+            super(mensaje);
+        }
+    }
+
+
+// ==========================================
+// MANEJAR ERROR DE USUARIO INEXISTENTE
+// ==========================================
+
+    @ExceptionHandler(UsuarioInexistenteException.class)
+    public ResponseEntity<Map<String, Object>> manejarUsuarioInexistente(
+            UsuarioInexistenteException ex) {
+
+        Map<String, Object> error = new LinkedHashMap<>();
+
+        error.put("timestamp", LocalDateTime.now());
+        error.put("status", HttpStatus.BAD_REQUEST.value());
+        error.put("error", HttpStatus.BAD_REQUEST.getReasonPhrase());
+        error.put("mensaje", ex.getMessage());
+        error.put("path", "/api/v1/pedidos");
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(error);
+    }
+
+// ==========================================
+// EXCEPCION PARA USUARIO INEXISTENTE
+// ==========================================
+
+    public static class UsuarioInexistenteException
+            extends RuntimeException {
+
+        public UsuarioInexistenteException(String mensaje) {
+            super(mensaje);
+        }
+    }
+
 }
