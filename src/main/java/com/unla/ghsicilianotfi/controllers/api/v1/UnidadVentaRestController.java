@@ -34,6 +34,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import com.unla.ghsicilianotfi.dtos.ModificacionUnidadVentaDTO;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 
 import java.util.List;
 
@@ -411,6 +412,9 @@ public class UnidadVentaRestController {
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE
     )
+    
+    
+    
     @Transactional
     public ResponseEntity<UnidadVentaRespuesta> modificarUnidad(
 
@@ -461,6 +465,67 @@ public class UnidadVentaRestController {
         return ResponseEntity.ok(convertirRespuesta(modificada));
     }
     
+    // ==========================================
+    // PATCH - INSCRIBIR UNIDAD EN UN FESTIVAL
+    // ==========================================
+
+    @Operation(
+            summary = "Inscribir una unidad de venta en un festival",
+            description = "Agrega un festival a la lista de festivales de una unidad existente, sin modificar "
+                    + "ningun otro dato. El festival debe existir, estar activo y no haber finalizado, "
+                    + "y la unidad no puede estar ya inscripta en el."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Unidad inscripta correctamente (la respuesta incluye la lista de festivales actualizada)",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = UnidadVentaRespuesta.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Festival inexistente, inactivo o finalizado, o la unidad ya participa de ese festival",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            examples = @ExampleObject(
+                                    name = "Ya inscripta",
+                                    value = """
+                                            {
+                                              "timestamp": "2026-12-17T10:00:00",
+                                              "status": 400,
+                                              "error": "Bad Request",
+                                              "mensaje": "La unidad ya participa del festival Festival de Primavera 2026"
+                                            }
+                                            """
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "No existe una unidad de venta con el id indicado",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE)
+            )
+    })
+    @PatchMapping(value = "/{id}/festivales/{idFestival}", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Transactional
+    public ResponseEntity<UnidadVentaRespuesta> inscribirEnFestival(
+
+            @Parameter(description = "ID de la unidad de venta")
+            @PathVariable(name = "id")
+            Long id,
+
+            @Parameter(description = "ID del festival en el que se inscribe la unidad")
+            @PathVariable(name = "idFestival")
+            Long idFestival) {
+
+        UnidadVenta unidad = unidadVentaService.inscribirEnFestival(id, idFestival)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe una unidad de venta con id " + id));
+
+        return ResponseEntity.ok(convertirRespuesta(unidad));
+    }
     
         
  }

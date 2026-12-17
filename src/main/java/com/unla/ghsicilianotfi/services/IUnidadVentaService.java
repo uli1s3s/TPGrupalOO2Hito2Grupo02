@@ -68,5 +68,9 @@ public interface IUnidadVentaService {
     // Busca una unidad por su id (Optional vacio si no existe)
     Optional<UnidadVenta> buscarPorId(Long idUnidad);
     
+    // Inscribe una unidad existente en otro festival (activo y vigente)
+    // Devuelve Optional vacio si no existe la unidad
+    Optional<UnidadVenta> inscribirEnFestival(Long idUnidad, Long idFestival);
+    
 }
 

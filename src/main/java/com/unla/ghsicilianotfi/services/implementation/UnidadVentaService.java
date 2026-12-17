@@ -690,4 +690,33 @@ public class UnidadVentaService implements IUnidadVentaService {
         return Optional.of(unidadVentaRepository.save(unidad));
     }
     
+    @Override
+    @Transactional
+    public Optional<UnidadVenta> inscribirEnFestival(Long idUnidad, Long idFestival) {
+
+        // La unidad tiene que existir (si no, caja vacia -> 404)
+        Optional<UnidadVenta> resultado = unidadVentaRepository.findById(idUnidad);
+        if (resultado.isEmpty()) {
+            return Optional.empty();
+        }
+        UnidadVenta unidad = resultado.get();
+
+        // El festival tiene que existir, estar activo y no haber finalizado (misma regla que el alta)
+        Festival festival = buscarFestivalActivo(idFestival);
+
+        // No puede estar ya inscripta en ese festival
+        boolean yaInscripta = unidad.getFestivales()
+                .stream()
+                .anyMatch(f -> f.getIdFestival().equals(idFestival));
+        if (yaInscripta) {
+            throw new IllegalArgumentException("La unidad ya participa del festival " + festival.getNombre());
+        }
+
+        // Agregar el festival. UnidadVenta es la duena de la relacion,
+        // asi que con esto se graba la fila en festival_unidad
+        unidad.getFestivales().add(festival);
+
+        return Optional.of(unidadVentaRepository.save(unidad));
+    }
+    
 }
