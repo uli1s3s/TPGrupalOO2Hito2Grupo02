@@ -113,49 +113,108 @@ Todos los controladores bajo `controllers.api.v1` comparten un `@RestControllerA
   - `GET /api/v1/personal/{id}`: Retorna el detalle de un empleado (cocinero o cajero) según su ID único (`404` si no existe).
 
 
+
 #### Ulises Matias Izquierdo
 
-**Funcionalidad:** Registro y consulta de pedidos.
+**Funcionalidades:** Registro y consulta de pedidos, gestión y consulta de platos mediante API REST.
 
-**Controlador:** `PedidoRestController`
+**Controladores:**
+- `PedidoRestController`
+- `PlatoRestController`
+
+---
+
+### Gestión y consulta de Pedidos
 
 #### Registrar pedido
 
 - **Endpoint POST:** `POST /api/v1/pedidos`
 - **Descripción:** Permite registrar un pedido indicando el usuario del empleado, el festival, la unidad de venta y los platos solicitados.
 - Reutiliza las validaciones de `PedidoService` del Hito 2.
-- Comprueba el festival, la unidad, el empleado, los platos y el estado de la caja.
-- Utiliza `@Valid` para validar los datos obligatorios.
+- Verifica que el usuario indicado exista y tenga el rol `EMPLEADO`.
+- Comprueba que el empleado esté asignado a la unidad de venta seleccionada.
+- Verifica que el festival exista, esté activo y que la unidad participe en él.
+- Comprueba que los platos existan, estén activos y pertenezcan a la unidad.
+- Valida que las cantidades sean positivas y que la caja de la unidad no esté cerrada.
+- Utiliza `@Valid` para comprobar los datos obligatorios.
+- Conserva los precios y costos correspondientes al momento de registrar el pedido.
 - **Respuesta exitosa:** `201 Created`.
 
 **Ejemplo de Payload (Request Body JSON):**
 
 ```json
 {
-  "username": "valeria.medina@epicentro.com",
+  "username": "USUARIO_EMPLEADO",
   "idFestival": 2,
   "idUnidad": 6,
   "detalles": [
     {
       "idPlato": 11,
       "cantidad": 2
+    },
+    {
+      "idPlato": 12,
+      "cantidad": 3
     }
   ]
 }
 ```
 
+*El usuario, festival, unidad y platos deben corresponder a registros válidos de la base de datos.*
+
+#### Validación de roles y manejo de errores
+
+Se incorporó una validación adicional en `PedidoRestController` para comprobar el rol del usuario antes de registrar un pedido, sin modificar la lógica existente de `PedidoService`.
+
+- Los usuarios con rol `EMPLEADO` pueden registrar pedidos si cumplen las reglas de negocio.
+- Los usuarios con rol `ADMINISTRADOR` o `RESPONSABLE` son rechazados.
+- Si el usuario indicado no existe, se devuelve un error específico.
+- Se implementaron excepciones personalizadas y manejadores locales con `@ExceptionHandler` para generar mensajes explicativos en JSON.
+
+**Respuestas HTTP:**
+
+- `201 Created`: pedido registrado correctamente.
+- `400 Bad Request`: usuario inexistente, datos inválidos o incumplimiento de reglas de negocio.
+- `403 Forbidden`: el usuario indicado no tiene rol `EMPLEADO`.
+- `409 Conflict`: conflicto de integridad en la base de datos.
+- `500 Internal Server Error`: error interno del servidor.
+
+**Ejemplo de respuesta para usuario sin rol EMPLEADO:**
+
+```json
+{
+  "status": 403,
+  "error": "Forbidden",
+  "mensaje": "El usuario no tiene permisos para registrar pedidos. Esta operación es exclusiva de empleados.",
+  "path": "/api/v1/pedidos"
+}
+```
+
+**Ejemplo de respuesta para usuario inexistente:**
+
+```json
+{
+  "status": 400,
+  "error": "Bad Request",
+  "mensaje": "El usuario indicado no existe.",
+  "path": "/api/v1/pedidos"
+}
+```
+
+**Pull Request:** [#48 - Validaciones de roles y respuestas de error en Pedido](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/48)
+
 #### Consultar pedidos con filtros
 
 - **Endpoint GET:** `GET /api/v1/pedidos`
-- **Descripción:** Permite consultar pedidos mediante cinco parámetros opcionales y combinables.
+- **Descripción:** Permite consultar pedidos utilizando cinco filtros opcionales y combinables.
 
 **Parámetros disponibles:**
 
-- `idPedido` (*Long*): ID del pedido.
-- `idFestival` (*Long*): ID del festival.
-- `idUnidad` (*Long*): ID de la unidad de venta.
-- `desde` (*LocalDate*): fecha inicial.
-- `hasta` (*LocalDate*): fecha final.
+- `idPedido` (Long): ID del pedido.
+- `idFestival` (Long): ID del festival.
+- `idUnidad` (Long): ID de la unidad de venta.
+- `desde` (LocalDate): fecha inicial.
+- `hasta` (LocalDate): fecha final.
 
 **Ejemplo de consulta:**
 
@@ -164,11 +223,155 @@ Todos los controladores bajo `controllers.api.v1` comparten un `@RestControllerA
 **Respuestas HTTP:**
 
 - `200 OK`: consulta realizada correctamente.
-- `400 Bad Request`: parámetros inválidos.
-- `404 Not Found`: no se encontraron coincidencias para el ID indicado.
+- `400 Bad Request`: parámetros inválidos, como un rango de fechas incorrecto.
+- `404 Not Found`: no se encontraron coincidencias para el ID de pedido indicado.
 
-Ambos endpoints están documentados mediante Swagger,
-incluyendo descripciones, ejemplos JSON y códigos HTTP.
+Cuando se utilizan filtros generales sin indicar `idPedido`, una consulta sin coincidencias devuelve `200 OK` con una lista vacía (`[]`).
 
 **Pull Request:** [#40 - API REST de Pedidos](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/40)
 
+#### Consultar pedidos por plato
+
+- **Endpoint GET:** `GET /api/v1/pedidos/por-plato`
+- **Descripción:** Permite consultar los pedidos que contienen un plato determinado, con filtros adicionales por festival y unidad de venta.
+
+**Parámetros disponibles:**
+
+- `idPlato` (Long): ID del plato, obligatorio.
+- `idFestival` (Long): ID del festival, opcional.
+- `idUnidad` (Long): ID de la unidad de venta, opcional.
+
+**Ejemplo de consulta:**
+
+`GET /api/v1/pedidos/por-plato?idPlato=11&idFestival=2&idUnidad=6`
+
+**Respuestas HTTP:**
+
+- `200 OK`: consulta realizada correctamente.
+- `400 Bad Request`: identificadores inválidos.
+- `404 Not Found`: no se encontraron pedidos que coincidan con el plato y los filtros indicados.
+
+**Pull Request:** [#41 - Consulta de pedidos por plato](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/41)
+
+#### Pruebas realizadas en Pedido
+
+Se realizaron pruebas funcionales desde Swagger para verificar:
+
+- Registro correcto de pedidos con uno o varios platos.
+- Cálculo de subtotales y total del pedido.
+- Validación de usuarios según su rol.
+- Rechazo de usuarios inexistentes.
+- Validación de pertenencia del empleado a la unidad de venta.
+- Verificación de festivales activos y unidades participantes.
+- Rechazo de platos inexistentes, inactivos o pertenecientes a otra unidad.
+- Validación de cantidades positivas.
+- Bloqueo del registro de pedidos cuando la caja está cerrada.
+- Consultas con filtros individuales y combinados.
+- Manejo de respuestas HTTP `200`, `201`, `400`, `403` y `404`.
+- Comprobación de que los intentos rechazados no generan pedidos adicionales en la base de datos.
+
+---
+
+### Gestión y consulta de Platos
+
+**Funcionalidad:** Administración y consulta de platos mediante API REST, incluyendo altas, modificaciones, bajas lógicas, reactivaciones y eliminación física.
+
+**Controlador:** `PlatoRestController`
+
+#### Registrar plato
+
+- **Endpoint POST:** `POST /api/v1/platos`
+- **Descripción:** Registra un nuevo plato asociado a una unidad de venta.
+- Valida el nombre, precio de venta, costo de producción y unidad.
+- El plato se registra inicialmente con estado activo.
+- **Respuesta exitosa:** `201 Created`.
+
+**Ejemplo de Payload (Request Body JSON):**
+
+```json
+{
+  "nombre": "Pizza muzzarella",
+  "precioVenta": 12000.00,
+  "costoProduccion": 6500.00,
+  "idUnidad": 6
+}
+```
+
+#### Consultar platos con filtros
+
+- **Endpoint GET:** `GET /api/v1/platos`
+- **Descripción:** Permite consultar platos mediante cinco filtros opcionales y combinables.
+
+**Parámetros disponibles:**
+
+- `idPlato` (Long): ID del plato.
+- `nombre` (String): nombre o parte del nombre del plato.
+- `idUnidad` (Long): ID de la unidad de venta.
+- `activo` (Boolean): estado del plato.
+- `precioMaximo` (Double): precio máximo de venta.
+
+**Ejemplo de consulta:**
+
+`GET /api/v1/platos?nombre=Pizza&idUnidad=6&activo=true`
+
+**Respuestas HTTP:**
+
+- `200 OK`: consulta realizada correctamente.
+- `400 Bad Request`: parámetros inválidos.
+- `404 Not Found`: no se encontraron coincidencias para el ID indicado.
+
+#### Actualizar plato
+
+- **Endpoint PUT:** `PUT /api/v1/platos/{id}`
+- **Descripción:** Permite modificar nombre, precio de venta, costo de producción y unidad de venta.
+- Conserva el estado activo o inactivo del plato.
+- Valida posibles incompatibilidades al cambiar la unidad de venta cuando existen pedidos históricos.
+- **Respuesta exitosa:** `200 OK`.
+- **Conflicto:** `409 Conflict` cuando el cambio es incompatible con los pedidos históricos.
+
+#### Baja lógica de plato
+
+- **Endpoint PATCH:** `PATCH /api/v1/platos/{id}/desactivar`
+- **Descripción:** Desactiva un plato utilizando únicamente su ID.
+- Establece el atributo `activo` en `false`.
+- No elimina el registro de la base de datos ni altera sus pedidos históricos.
+- No requiere Request Body.
+- **Respuesta exitosa:** `200 OK`.
+
+#### Reactivación de plato
+
+- **Endpoint PATCH:** `PATCH /api/v1/platos/{id}/activar`
+- **Descripción:** Reactiva un plato utilizando únicamente su ID.
+- Establece el atributo `activo` en `true`.
+- No requiere Request Body.
+- **Respuesta exitosa:** `200 OK`.
+
+#### Eliminación física de plato
+
+- **Endpoint DELETE:** `DELETE /api/v1/platos/{id}`
+- **Descripción:** Elimina físicamente un plato únicamente cuando no tiene detalles de pedidos asociados.
+- Si existen pedidos históricos relacionados, se impide su eliminación para conservar la integridad de la información.
+- **Respuesta exitosa:** `204 No Content`.
+- **Conflicto:** `409 Conflict` si el plato tiene pedidos históricos.
+
+#### Pruebas y validaciones de Plato
+
+Se incorporaron pruebas automatizadas relacionadas con la rentabilidad de platos:
+
+- `PlatoRentabilidadRestControllerTest`
+- `PlatoRentabilidadServiceTest`
+
+Los endpoints están documentados mediante Swagger, incluyendo parámetros, ejemplos de respuestas y códigos HTTP.
+
+**Pull Request:** [#45 - API REST de Plato y pruebas de rentabilidad](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/45)
+
+---
+
+### Pull Requests de las funcionalidades desarrolladas
+
+| PR | Descripción |
+|----|-------------|
+| [#40](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/40) | Implementación de API REST de Pedido y consulta con cinco filtros. |
+| [#41](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/41) | Consulta de pedidos por plato con filtros adicionales. |
+| [#45](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/45) | API REST de Plato y pruebas automatizadas de rentabilidad. |
+| [#48](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/48) | Validaciones de roles y mejoras en las respuestas de error de Pedido. |
