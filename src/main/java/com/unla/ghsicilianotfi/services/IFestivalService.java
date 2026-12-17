@@ -20,5 +20,9 @@ public interface IFestivalService {
 
     boolean desactivar(Long id);
 
+    boolean activar(Long id);
+
     boolean eliminar(Long id);
+
+    ResultadoEliminacionFestival eliminarConResultado(Long id);
 }

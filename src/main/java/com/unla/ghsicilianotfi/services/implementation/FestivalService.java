@@ -10,6 +10,7 @@ import com.unla.ghsicilianotfi.entities.UnidadVenta;
 import com.unla.ghsicilianotfi.repositories.IFestivalRepository;
 import com.unla.ghsicilianotfi.repositories.IUnidadVentaRepository;
 import com.unla.ghsicilianotfi.services.IFestivalService;
+import com.unla.ghsicilianotfi.services.ResultadoEliminacionFestival;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -153,18 +154,47 @@ public class FestivalService implements IFestivalService {
 
     @Override
     @Transactional
-    public boolean eliminar(Long id) {
+    public boolean activar(Long id) {
         Optional<Festival> resultado = festivalRepository.findById(id);
-        if (resultado.isEmpty() || !resultado.get().getPedidos().isEmpty()) {
+        if (resultado.isEmpty()) {
             return false;
         }
         Festival festival = resultado.get();
+        if (festival.isActivo()) {
+            throw new IllegalArgumentException("El festival ya se encuentra activo");
+        }
+        festival.setActivo(true);
+        festivalRepository.save(festival);
+        return true;
+    }
+
+    @Override
+    @Transactional
+    public boolean eliminar(Long id) {
+        return eliminarConResultado(id) == ResultadoEliminacionFestival.ELIMINADO;
+    }
+
+    @Override
+    @Transactional
+    public ResultadoEliminacionFestival eliminarConResultado(Long id) {
+        Optional<Festival> resultado = festivalRepository.findById(id);
+        if (resultado.isEmpty()) {
+            return ResultadoEliminacionFestival.NO_ENCONTRADO;
+        }
+        Festival festival = resultado.get();
+        if (!festival.getPedidos().isEmpty()) {
+            return ResultadoEliminacionFestival.CON_PEDIDOS;
+        }
+        eliminarFestival(festival, id);
+        return ResultadoEliminacionFestival.ELIMINADO;
+    }
+
+    private void eliminarFestival(Festival festival, Long id) {
         for (UnidadVenta unidad : festival.getUnidades()) {
             unidad.getFestivales().remove(festival);
         }
         unidadVentaRepository.saveAll(festival.getUnidades());
         festivalRepository.deleteById(id);
-        return true;
     }
 
     private void validar(FestivalFormDTO datos) {

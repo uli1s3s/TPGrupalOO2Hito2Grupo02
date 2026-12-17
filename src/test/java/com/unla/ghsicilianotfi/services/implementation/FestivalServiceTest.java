@@ -5,10 +5,12 @@ import com.unla.ghsicilianotfi.dtos.FestivalFormDTO;
 import com.unla.ghsicilianotfi.repositories.FestivalFacturacionProjection;
 import com.unla.ghsicilianotfi.entities.Costo;
 import com.unla.ghsicilianotfi.entities.Festival;
+import com.unla.ghsicilianotfi.entities.Pedido;
 import com.unla.ghsicilianotfi.entities.TipoCostoFestival;
 import com.unla.ghsicilianotfi.entities.TipoUnidadAplicable;
 import com.unla.ghsicilianotfi.repositories.IFestivalRepository;
 import com.unla.ghsicilianotfi.repositories.IUnidadVentaRepository;
+import com.unla.ghsicilianotfi.services.ResultadoEliminacionFestival;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -206,6 +208,78 @@ class FestivalServiceTest {
         assertFalse(festivalService.desactivar(7L));
 
         verify(festivalRepository, never()).save(any(Festival.class));
+    }
+
+    @Test
+    void activarFestivalInactivoLoMarcaActivo() {
+        Festival festival = new Festival();
+        festival.setIdFestival(7L);
+        festival.setActivo(false);
+        when(festivalRepository.findById(7L)).thenReturn(Optional.of(festival));
+        when(festivalRepository.save(festival)).thenReturn(festival);
+
+        assertTrue(festivalService.activar(7L));
+        assertTrue(festival.isActivo());
+        verify(festivalRepository).save(festival);
+    }
+
+    @Test
+    void activarFestivalActivoRechazaLaOperacion() {
+        Festival festival = new Festival();
+        festival.setIdFestival(7L);
+        festival.setActivo(true);
+        when(festivalRepository.findById(7L)).thenReturn(Optional.of(festival));
+
+        IllegalArgumentException error = assertThrows(
+                IllegalArgumentException.class,
+                () -> festivalService.activar(7L));
+
+        assertEquals("El festival ya se encuentra activo", error.getMessage());
+        verify(festivalRepository, never()).save(any(Festival.class));
+    }
+
+    @Test
+    void activarFestivalInexistenteDevuelveFalse() {
+        when(festivalRepository.findById(7L)).thenReturn(Optional.empty());
+
+        assertFalse(festivalService.activar(7L));
+
+        verify(festivalRepository, never()).save(any(Festival.class));
+    }
+
+    @Test
+    void eliminarConResultadoEliminaFestivalSinPedidos() {
+        Festival festival = new Festival();
+        festival.setIdFestival(7L);
+        when(festivalRepository.findById(7L)).thenReturn(Optional.of(festival));
+
+        ResultadoEliminacionFestival resultado = festivalService.eliminarConResultado(7L);
+
+        assertEquals(ResultadoEliminacionFestival.ELIMINADO, resultado);
+        verify(festivalRepository).deleteById(7L);
+    }
+
+    @Test
+    void eliminarConResultadoNoEliminaFestivalConPedidos() {
+        Festival festival = new Festival();
+        festival.setIdFestival(7L);
+        festival.getPedidos().add(new Pedido());
+        when(festivalRepository.findById(7L)).thenReturn(Optional.of(festival));
+
+        ResultadoEliminacionFestival resultado = festivalService.eliminarConResultado(7L);
+
+        assertEquals(ResultadoEliminacionFestival.CON_PEDIDOS, resultado);
+        verify(festivalRepository, never()).deleteById(7L);
+    }
+
+    @Test
+    void eliminarConResultadoInformaFestivalInexistente() {
+        when(festivalRepository.findById(7L)).thenReturn(Optional.empty());
+
+        ResultadoEliminacionFestival resultado = festivalService.eliminarConResultado(7L);
+
+        assertEquals(ResultadoEliminacionFestival.NO_ENCONTRADO, resultado);
+        verify(festivalRepository, never()).deleteById(7L);
     }
 
     private FestivalFormDTO festivalValido() {

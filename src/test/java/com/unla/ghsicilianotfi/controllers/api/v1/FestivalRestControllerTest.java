@@ -5,6 +5,7 @@ import com.unla.ghsicilianotfi.dtos.FestivalFormDTO;
 import com.unla.ghsicilianotfi.entities.TipoCostoFestival;
 import com.unla.ghsicilianotfi.entities.TipoUnidadAplicable;
 import com.unla.ghsicilianotfi.services.IFestivalService;
+import com.unla.ghsicilianotfi.services.ResultadoEliminacionFestival;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -81,5 +82,58 @@ class FestivalRestControllerTest {
         ResponseEntity<String> response = controller.desactivarFestival(7L);
 
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+    }
+
+    @Test
+    void activarFestivalDevuelveMensajeCuandoSeActiva() {
+        when(festivalService.activar(7L)).thenReturn(true);
+
+        ResponseEntity<String> response = controller.activarFestival(7L);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("Festival activado correctamente", response.getBody());
+    }
+
+    @Test
+    void activarFestivalDevuelveNotFoundCuandoNoExiste() {
+        when(festivalService.activar(7L)).thenReturn(false);
+
+        ResponseEntity<String> response = controller.activarFestival(7L);
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+    }
+
+    @Test
+    void eliminarFestivalDevuelveMensajeCuandoSeElimina() {
+        when(festivalService.eliminarConResultado(7L))
+                .thenReturn(ResultadoEliminacionFestival.ELIMINADO);
+
+        ResponseEntity<?> response = controller.eliminarFestival(7L);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("Festival eliminado correctamente", response.getBody());
+    }
+
+    @Test
+    void eliminarFestivalDevuelveNotFoundCuandoNoExiste() {
+        when(festivalService.eliminarConResultado(7L))
+                .thenReturn(ResultadoEliminacionFestival.NO_ENCONTRADO);
+
+        ResponseEntity<?> response = controller.eliminarFestival(7L);
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+    }
+
+    @Test
+    void eliminarFestivalDevuelveConflictCuandoTienePedidos() {
+        when(festivalService.eliminarConResultado(7L))
+                .thenReturn(ResultadoEliminacionFestival.CON_PEDIDOS);
+
+        ResponseEntity<?> response = controller.eliminarFestival(7L);
+
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        assertEquals(
+                "No se puede eliminar un festival que tiene pedidos asociados",
+                response.getBody());
     }
 }
