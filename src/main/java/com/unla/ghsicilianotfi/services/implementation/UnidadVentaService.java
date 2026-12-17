@@ -93,6 +93,12 @@ public class UnidadVentaService implements IUnidadVentaService {
     }
     
     @Override
+    @Transactional(readOnly = true)
+    public Optional<UnidadVenta> buscarPorId(Long idUnidad) {
+        return unidadVentaRepository.findById(idUnidad);
+    }
+    
+    @Override
     public List<UnidadVenta> listarPorResponsable(String nombreUsuario) {
         return unidadVentaRepository.findByResponsable_Nombre(nombreUsuario);
     }

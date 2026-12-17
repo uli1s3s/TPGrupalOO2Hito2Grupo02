@@ -183,6 +183,46 @@ public class UnidadVentaRestController {
     }
     
     // ==========================================
+    // GET - OBTENER UNA UNIDAD POR ID
+    // ==========================================
+
+    @Operation(
+            summary = "Obtener una unidad de venta por ID",
+            description = "Devuelve el detalle de una unidad de venta. Util antes de modificarla con el PUT: "
+                    + "se puede copiar la respuesta, pegarla en el cuerpo del PUT y editar solo lo necesario "
+                    + "(los campos no editables se ignoran)."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Unidad encontrada",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = UnidadVentaRespuesta.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "No existe una unidad de venta con el id indicado",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE)
+            )
+    })
+    @GetMapping(value = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Transactional(readOnly = true)
+    public ResponseEntity<UnidadVentaRespuesta> obtenerUnidad(
+
+            @Parameter(description = "ID de la unidad de venta")
+            @PathVariable(name = "id")
+            Long id) {
+
+        UnidadVenta unidad = unidadVentaService.buscarPorId(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe una unidad de venta con id " + id));
+
+        return ResponseEntity.ok(convertirRespuesta(unidad));
+    }
+    
+    // ==========================================
     // POST - REGISTRAR UNIDAD DE VENTA
     // ==========================================
 

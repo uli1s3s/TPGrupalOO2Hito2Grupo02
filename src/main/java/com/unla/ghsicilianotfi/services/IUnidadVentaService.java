@@ -65,5 +65,8 @@ public interface IUnidadVentaService {
     // Devuelve Optional vacio si no existe una unidad con ese id.
     Optional<UnidadVenta> modificarUnidad(Long idUnidad, ModificacionUnidadVentaDTO datos);
     
+    // Busca una unidad por su id (Optional vacio si no existe)
+    Optional<UnidadVenta> buscarPorId(Long idUnidad);
+    
 }
 
