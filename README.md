@@ -716,3 +716,4 @@ Se realizaron pruebas funcionales desde Swagger para verificar:
 | [#47](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/47) | POST para registrar unidades de venta. |
 | [#48](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/48) | Validaciones de roles y mejoras en las respuestas de error de Pedido. |
 | [#49](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/49) | GET por id, PUT, PATCH y DELETE para modificar, inscribir/desinscribir en festivales y eliminar unidades de venta. |
+| [#51](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/51) | GET de festivales con los filtros `onlyActive`, `fechaDesde` y `fechaHasta`. |
