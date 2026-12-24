@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -63,6 +64,20 @@ class FestivalRestControllerTest {
         assertEquals(List.of(), datosEnviados.getIdUnidades());
         assertTrue(datosEnviados.getCostos().get(0).isAplicar());
         assertEquals(TipoCostoFestival.POR_SUPERFICIE, datosEnviados.getCostos().get(0).getTipoCosto());
+    }
+
+    @Test
+    void listarFestivalesAplicaTresFiltrosCombinables() {
+        LocalDate desde = LocalDate.of(2026, 12, 1);
+        LocalDate hasta = LocalDate.of(2026, 12, 31);
+        when(festivalService.filtrar(true, desde, hasta)).thenReturn(List.of());
+
+        ResponseEntity<List<FestivalFormDTO>> response =
+                controller.getFestivales(true, desde, hasta);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(List.of(), response.getBody());
+        verify(festivalService).filtrar(true, desde, hasta);
     }
 
     @Test

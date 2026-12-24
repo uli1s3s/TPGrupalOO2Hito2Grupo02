@@ -1,6 +1,7 @@
 package com.unla.ghsicilianotfi.controllers.api.v1;
 
 import com.unla.ghsicilianotfi.dtos.ReporteRentabilidadPlatoDTO;
+import com.unla.ghsicilianotfi.dtos.RankingPlatoDTO;
 import com.unla.ghsicilianotfi.services.implementation.PlatoService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -52,5 +53,27 @@ class PlatoRentabilidadRestControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(List.of(plato), response.getBody());
         verify(platoService).consultarRentabilidadApi(desde, hasta, 6L);
+    }
+
+    @Test
+    void consultarRankingVentasAplicaTresFiltros() {
+        LocalDate desde = LocalDate.of(2026, 12, 1);
+        LocalDate hasta = LocalDate.of(2026, 12, 31);
+        RankingPlatoDTO plato = new RankingPlatoDTO(
+                1,
+                11L,
+                "Pizza muzzarella",
+                "Food Truck Central",
+                25L,
+                300000.0);
+        when(platoService.consultarRankingVentasApi(desde, hasta, 6L))
+                .thenReturn(List.of(plato));
+
+        ResponseEntity<List<RankingPlatoDTO>> response =
+                controller.consultarRankingVentas(desde, hasta, 6L);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(List.of(plato), response.getBody());
+        verify(platoService).consultarRankingVentasApi(desde, hasta, 6L);
     }
 }

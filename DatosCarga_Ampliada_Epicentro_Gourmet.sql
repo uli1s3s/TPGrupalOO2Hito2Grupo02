@@ -3,9 +3,10 @@
 -- =====================================================================
 -- Uso:
 --   1) Levantar la aplicación una vez para que Hibernate cree las tablas.
---   2) Ejecutar este script completo sobre la base configurada en DB_URL.
+--   2) Seleccionar la base configurada en application.yml (por defecto hito2).
+--   3) Ejecutar este script completo sobre esa base.
 -- ATENCIÓN: BORRA los datos actuales de estas tablas (INCLUIDOS CIERRES) y los vuelve a cargar.
---           Es solo para desarrollo / defensa.
+--           Ejecutar solo en una base local/de prueba y nunca en producción.
 --
 -- Usuarios de prueba (usuario = email, salvo el admin):
 --   ADMINISTRADOR : admin / admin
@@ -15,6 +16,8 @@
 -- Festivales:
 --   1) Festival de Invierno 2026  -> INACTIVO (17/07/2026 al 30/09/2026) - datos viejos
 --   2) Festival de Primavera 2026 -> ACTIVO   (01/10/2026 al 20/12/2026) - datos nuevos
+--   3) Festival de Verano 2027    -> ACTIVO   (15/01/2027 al 28/02/2027)
+--   4) Festival de Otoño 2027    -> INACTIVO (15/03/2027 al 30/04/2027)
 -- 5 unidades de venta por festival, cada una con su responsable.
 -- =====================================================================
 
@@ -89,23 +92,23 @@ INSERT INTO usuario (id_usuario, nombre, email, contrasena, activo, rol_id) VALU
 -- ---------------------------------------------------------------------
 INSERT INTO festival (id_festival, nombre, temporada, fecha_inicio, fecha_fin, activo) VALUES
   (1, 'Festival de Invierno 2026', 'Invierno', '2026-07-17', '2026-09-30', 0),
-  (2, 'Festival de Primavera 2026', 'Primavera', '2026-10-01', '2026-12-20', 1);
+  (2, 'Festival de Primavera 2026', 'Primavera', '2026-10-01', '2026-12-20', 1),
+  (3, 'Festival de Verano 2027', 'Verano', '2027-01-15', '2027-02-28', 1),
+  (4, 'Festival de Otoño 2027', 'Otoño', '2027-03-15', '2027-04-30', 0);
 
 INSERT INTO costo (id_costo, festival_id, tipo_costo, tipo_unidad_aplicable, monto) VALUES
   (1, 1, 'POR_SUPERFICIE', 'TODAS', 500.00),
   (2, 1, 'POR_MONTAJE', 'PUESTO_DESMONTABLE', 10.00),
   (3, 1, 'USO_ELECTRICIDAD', 'FOOD_TRUCK', 2000.00),
-  (4, 1, 'PLUS_COCINERO', 'TODAS', 150000.00),
-  (5, 1, 'PLUS_AYUDANTE', 'TODAS', 100000.00),
-  (6, 1, 'PLUS_LAVAPLATOS', 'TODAS', 50000.00),
-  (7, 1, 'PLUS_ANTIGUEDAD_CAJERO', 'TODAS', 5000.00),
-  (8, 2, 'POR_SUPERFICIE', 'TODAS', 600.00),
-  (9, 2, 'POR_MONTAJE', 'PUESTO_DESMONTABLE', 12.00),
-  (10, 2, 'USO_ELECTRICIDAD', 'FOOD_TRUCK', 2500.00),
-  (11, 2, 'PLUS_COCINERO', 'TODAS', 150000.00),
-  (12, 2, 'PLUS_AYUDANTE', 'TODAS', 100000.00),
-  (13, 2, 'PLUS_LAVAPLATOS', 'TODAS', 50000.00),
-  (14, 2, 'PLUS_ANTIGUEDAD_CAJERO', 'TODAS', 5000.00);
+  (4, 2, 'POR_SUPERFICIE', 'TODAS', 600.00),
+  (5, 2, 'POR_MONTAJE', 'PUESTO_DESMONTABLE', 12.00),
+  (6, 2, 'USO_ELECTRICIDAD', 'FOOD_TRUCK', 2500.00),
+  (7, 3, 'POR_SUPERFICIE', 'TODAS', 650.00),
+  (8, 3, 'POR_MONTAJE', 'PUESTO_DESMONTABLE', 13.00),
+  (9, 3, 'USO_ELECTRICIDAD', 'FOOD_TRUCK', 2600.00),
+  (10, 4, 'POR_SUPERFICIE', 'TODAS', 700.00),
+  (11, 4, 'POR_MONTAJE', 'PUESTO_DESMONTABLE', 14.00),
+  (12, 4, 'USO_ELECTRICIDAD', 'FOOD_TRUCK', 2700.00);
 
 -- ---------------------------------------------------------------------
 -- UNIDADES DE VENTA (herencia JOINED: unidad_venta + food_truck / puesto_desmontable)
@@ -137,7 +140,7 @@ INSERT INTO puesto_desmontable (id_unidad, cantidad_carpas, tiempo_montaje_minut
   (9, 2, 45),
   (10, 1, 20);
 
--- Participación de cada unidad en su festival (muchos a muchos)
+-- Participación de cada unidad en su festival y en una edición futura.
 INSERT INTO festival_unidad (id_unidad, id_festival) VALUES
   (1, 1),
   (2, 1),
@@ -148,7 +151,17 @@ INSERT INTO festival_unidad (id_unidad, id_festival) VALUES
   (7, 2),
   (8, 2),
   (9, 2),
-  (10, 2);
+  (10, 2),
+  (1, 3),
+  (2, 3),
+  (3, 3),
+  (4, 3),
+  (5, 3),
+  (6, 4),
+  (7, 4),
+  (8, 4),
+  (9, 4),
+  (10, 4);
 
 -- ---------------------------------------------------------------------
 -- PERSONAL (herencia JOINED: personal + cocinero / cajero)
@@ -273,7 +286,11 @@ INSERT INTO plato (id_plato, nombre, precio_venta, costo_produccion, activo, id_
   (30, 'Te con leche', 2600, 800, 1, 8),
   (31, 'Choripan especial', 6800, 2800, 1, 9),
   (32, 'Helado 1/2 kg', 11000, 4800, 1, 10),
-  (33, 'Plato suspendido', 9000, 4000, 0, 7);
+  (33, 'Plato suspendido', 9000, 4000, 0, 7),
+  (34, 'Hamburguesa cheddar y panceta', 12500, 5900, 1, 1),
+  (35, 'Papas con cheddar', 6500, 2800, 1, 1),
+  (36, 'Pizza fugazzeta rellena', 15500, 7200, 1, 6),
+  (37, 'Calzone de muzzarella', 12500, 6000, 1, 6);
 
 -- ---------------------------------------------------------------------
 -- PEDIDOS Y SUS DETALLES
@@ -896,6 +913,25 @@ INSERT INTO detalle_pedido (id_detalle, pedido_id, plato_id, cantidad, precio_un
   (401, 201, 19, 2, 6500, 2600),
   (402, 201, 20, 2, 3500, 1300);
 
+-- Ventas para los platos nuevos de las unidades 1 y 6.
+-- Permite comparar el ranking entre unidades usando períodos distintos:
+-- unidad 1: julio-septiembre 2026; unidad 6: octubre 2026.
+INSERT INTO detalle_pedido (id_detalle, pedido_id, plato_id, cantidad, precio_unitario, costo_unitario) VALUES
+  (403, 1, 34, 3, 12500.00, 5900.00),
+  (404, 1, 35, 10, 6500.00, 2800.00),
+  (405, 2, 34, 8, 12500.00, 5900.00),
+  (406, 2, 35, 4, 6500.00, 2800.00),
+  (407, 3, 34, 5, 12500.00, 5900.00),
+  (408, 3, 35, 6, 6500.00, 2800.00),
+  (409, 4, 34, 2, 12500.00, 5900.00),
+  (410, 4, 35, 12, 6500.00, 2800.00),
+  (411, 11, 36, 14, 15500.00, 7200.00),
+  (412, 11, 37, 7, 12500.00, 6000.00),
+  (413, 12, 36, 8, 15500.00, 7200.00),
+  (414, 12, 37, 15, 12500.00, 6000.00),
+  (415, 13, 36, 21, 15500.00, 7200.00),
+  (416, 13, 37, 11, 12500.00, 6000.00);
+
 -- ---------------------------------------------------------------------
 -- LIQUIDACIONES DE HABERES (recibos de sueldo)
 --   Empleados que trabajaron los 3 meses del Festival de Invierno -> 3 recibos cada uno.
@@ -955,6 +991,28 @@ COMMIT;
 -- =====================================================================
 -- CONSULTAS DE VERIFICACION PARA LA DEFENSA
 -- =====================================================================
+-- GET /api/v1/festivales?onlyActive=true&fechaDesde=2027-01-01&fechaHasta=2027-02-28
+--   Devuelve el Festival de Verano 2027 (activo).
+-- GET /api/v1/festivales?onlyActive=false&fechaDesde=2027-03-01&fechaHasta=2027-04-30
+--   Devuelve festivales de cualquier estado que se solapen con el rango; incluye el de Otoño (inactivo).
+--
+-- GET /api/v1/platos/ranking-ventas?desde=2026-07-01&hasta=2026-09-30&idUnidad=1
+--   Ranking historico de La Parrilla Rodante.
+-- GET /api/v1/platos/ranking-ventas?desde=2026-10-01&hasta=2026-10-31&idUnidad=6
+--   Ranking historico de Pizza Movil. Comparar con el resultado de unidad 1.
+--
+-- Comprobacion SQL de ventas por plato para las dos unidades de demostracion:
+-- SELECT p.unidad_venta_id, pl.id_plato, pl.nombre, SUM(d.cantidad) AS cantidad_vendida,
+--        SUM(d.cantidad * d.precio_unitario) AS facturacion
+-- FROM detalle_pedido d
+-- JOIN pedido p ON p.id_pedido = d.pedido_id
+-- JOIN plato pl ON pl.id_plato = d.plato_id
+-- WHERE p.unidad_venta_id IN (1, 6)
+--   AND ((p.unidad_venta_id = 1 AND p.fecha_pedido BETWEEN '2026-07-01' AND '2026-09-30')
+--     OR (p.unidad_venta_id = 6 AND p.fecha_pedido BETWEEN '2026-10-01' AND '2026-10-31'))
+-- GROUP BY p.unidad_venta_id, pl.id_plato, pl.nombre
+-- ORDER BY p.unidad_venta_id, cantidad_vendida DESC, facturacion DESC;
+--
 -- SELECT activo, COUNT(*) FROM festival GROUP BY activo;
 -- SELECT f.nombre, COUNT(*) FROM festival_unidad fu JOIN festival f ON f.id_festival=fu.id_festival GROUP BY f.id_festival;
 -- SELECT COUNT(*) AS pedidos FROM pedido;
@@ -964,6 +1022,6 @@ COMMIT;
 -- SELECT periodo, id_unidad, id_festival, totalacobrar FROM liquidacion_de_haber WHERE id_personal=5 ORDER BY periodo;
 -- SELECT * FROM cierre_caja ORDER BY fecha DESC;
 -- SELECT p.fecha_pedido, p.unidad_venta_id, COUNT(*) FROM pedido p GROUP BY p.fecha_pedido,p.unidad_venta_id ORDER BY p.fecha_pedido DESC;
--- NOTA: Fechas de prueba fijas a octubre 2026. El cierre diario consulta LocalDate.now().
+-- NOTA: Los datos de cierre de caja estan fijos a octubre 2026. El cierre diario consulta LocalDate.now().
 -- Si la defensa es otro dia, crear pedidos del dia desde la interfaz o ajustar fechas.
 -- Las reglas de alta, permisos, fechas y liquidaciones NO se implementan desde un seed SQL.

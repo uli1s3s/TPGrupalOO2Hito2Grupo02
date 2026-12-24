@@ -3,6 +3,7 @@ package com.unla.ghsicilianotfi.controllers.api.v1;
 
 import com.unla.ghsicilianotfi.dtos.PlatoFormDTO;
 import com.unla.ghsicilianotfi.dtos.ReporteRentabilidadPlatoDTO;
+import com.unla.ghsicilianotfi.dtos.RankingPlatoDTO;
 import com.unla.ghsicilianotfi.services.implementation.PlatoService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -265,6 +266,49 @@ public class PlatoRestController {
                 platoService.consultarRentabilidadApi(desde, hasta, idUnidad));
     }
 
+    @Operation(
+            summary = "Consultar ranking de ventas de platos",
+            description = "Devuelve los platos ordenados por cantidad vendida. "
+                    + "Permite combinar filtros por rango de fechas y unidad de venta."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Ranking de ventas obtenido correctamente",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            array = @ArraySchema(
+                                    schema = @Schema(
+                                            implementation = RankingPlatoDTO.class
+                                    )
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "desde no puede ser mayor que hasta o el ID de unidad no es positivo",
+                    content = @Content
+            )
+    })
+    @GetMapping(value = "/ranking-ventas", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<List<RankingPlatoDTO>> consultarRankingVentas(
+            @Parameter(description = "Fecha inicial inclusiva del período", example = "2026-12-01")
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate desde,
+
+            @Parameter(description = "Fecha final inclusiva del período", example = "2026-12-31")
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate hasta,
+
+            @Parameter(description = "Filtra el ranking por unidad de venta", example = "6")
+            @RequestParam(required = false)
+            Long idUnidad) {
+        return ResponseEntity.ok(
+                platoService.consultarRankingVentasApi(desde, hasta, idUnidad));
+    }
+
     // ==========================================
     // DTO DE ENTRADA - PLATO
     // ==========================================
@@ -336,7 +380,21 @@ public class PlatoRestController {
             @ApiResponse(
                     responseCode = "404",
                     description = "Unidad de venta inexistente",
-                    content = @Content
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(type = "object"),
+                            examples = @ExampleObject(
+                                    name = "Unidad inexistente",
+                                    value = """
+                                            {
+                                              "timestamp": "2026-12-24T12:00:00",
+                                              "status": 404,
+                                              "error": "Not Found",
+                                              "mensaje": "No existe la unidad de venta con ID 999"
+                                            }
+                                            """
+                            )
+                    )
             )
     })
     @PostMapping(

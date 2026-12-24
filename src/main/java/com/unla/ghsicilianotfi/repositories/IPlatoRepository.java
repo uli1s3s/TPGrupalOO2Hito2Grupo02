@@ -67,6 +67,28 @@ public interface IPlatoRepository extends JpaRepository<Plato, Long> {
             @Param("hasta") LocalDate hasta,
             @Param("idUnidad") Long idUnidad);
 
+    @Query("""
+            select plato.idPlato as idPlato,
+                   plato.nombre as nombre,
+                   unidad.nombreComercial as nombreUnidad,
+                   sum(detalle.cantidad) as cantidadVendida,
+                   sum(detalle.cantidad * detalle.precioUnitario) as facturacion
+            from DetallePedido detalle
+            join detalle.plato plato
+            join plato.unidadVenta unidad
+            where (:desde is null or detalle.pedido.fechaPedido >= :desde)
+              and (:hasta is null or detalle.pedido.fechaPedido <= :hasta)
+              and (:idUnidad is null or unidad.idUnidad = :idUnidad)
+            group by plato.idPlato, plato.nombre, unidad.nombreComercial
+            order by sum(detalle.cantidad) desc,
+                     sum(detalle.cantidad * detalle.precioUnitario) desc,
+                     plato.nombre asc
+            """)
+    List<PlatoRankingProjection> buscarRankingVentasApi(
+            @Param("desde") LocalDate desde,
+            @Param("hasta") LocalDate hasta,
+            @Param("idUnidad") Long idUnidad);
+
     @EntityGraph(attributePaths = "unidadVenta")
     List<Plato> findByActivoTrue();
 

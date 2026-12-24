@@ -14,6 +14,7 @@ import com.unla.ghsicilianotfi.services.ResultadoEliminacionFestival;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -59,6 +60,24 @@ public class FestivalService implements IFestivalService {
     @Transactional(readOnly = true)
     public List<FestivalFormDTO> listarActivos() {
         return festivalRepository.findByActivoTrue()
+                .stream()
+                .map(this::toDTO)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<FestivalFormDTO> filtrar(
+            boolean onlyActive,
+            LocalDate fechaDesde,
+            LocalDate fechaHasta) {
+        if (fechaDesde != null
+                && fechaHasta != null
+                && fechaDesde.isAfter(fechaHasta)) {
+            throw new IllegalArgumentException(
+                    "fechaDesde no puede ser mayor que fechaHasta");
+        }
+        return festivalRepository.buscarConFiltros(onlyActive, fechaDesde, fechaHasta)
                 .stream()
                 .map(this::toDTO)
                 .toList();

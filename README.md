@@ -145,9 +145,14 @@ Los endpoints de festivales utilizan la ruta base `/api/v1/festivales`. Las resp
 ##### Listar festivales
 
 - **Endpoint GET:** `GET /api/v1/festivales`
-- **Descripción:** Devuelve los festivales registrados. Admite el parámetro opcional `soloActivos` (*Boolean*, por defecto `false`).
-- **Ejemplo de consulta:** `GET /api/v1/festivales?soloActivos=true`
+- **Descripción:** Permite consultar festivales combinando tres filtros opcionales:
+  - `onlyActive` (*Boolean*): `true` devuelve solo festivales activos; `false` devuelve activos e inactivos. Si se omite, toma `false`.
+  - `fechaDesde` (*LocalDate*): incluye festivales que finalizan desde esta fecha en adelante, formato `YYYY-MM-DD`.
+  - `fechaHasta` (*LocalDate*): incluye festivales que comienzan hasta esta fecha, formato `YYYY-MM-DD`.
+- Las fechas se evalúan como un rango inclusivo y devuelven los festivales cuyo período se solapa con ese rango.
+- **Ejemplo de consulta:** `GET /api/v1/festivales?onlyActive=true&fechaDesde=2026-12-01&fechaHasta=2026-12-31`
 - **Respuesta exitosa:** `200 OK`, con una lista de festivales. Si no hay resultados, devuelve una lista vacía (`[]`).
+- `400 Bad Request`: mensaje `fechaDesde no puede ser mayor que fechaHasta` si `fechaDesde` es posterior a `fechaHasta`.
 
 ##### Consultar festival por ID
 
@@ -443,6 +448,19 @@ Se realizaron pruebas funcionales desde Swagger para verificar:
   - `200 OK`: reporte obtenido correctamente; devuelve una lista vacía si no hay platos para la unidad consultada.
   - `400 Bad Request`: el rango de fechas es inválido o el ID de unidad no es positivo.
 
+#### Consultar ranking de ventas de platos
+
+- **Endpoint GET:** `GET /api/v1/platos/ranking-ventas`
+- **Descripción:** Devuelve los platos ordenados por cantidad vendida, usando los precios históricos guardados en los detalles de pedido para calcular la facturación.
+- **Parámetros opcionales:**
+  - `desde` (*LocalDate*): fecha inicial inclusiva del período, formato `YYYY-MM-DD`.
+  - `hasta` (*LocalDate*): fecha final inclusiva del período, formato `YYYY-MM-DD`.
+  - `idUnidad` (*Long*): limita el ranking a una unidad de venta.
+- **Ejemplo de consulta:** `GET /api/v1/platos/ranking-ventas?desde=2026-12-01&hasta=2026-12-31&idUnidad=6`
+- **Respuestas HTTP:**
+  - `200 OK`: ranking obtenido correctamente; devuelve una lista vacía si no hay ventas en el período.
+  - `400 Bad Request`: `desde no puede ser mayor que hasta` o el ID de unidad no es positivo.
+
 ##### Actualizar plato
 
 - **Endpoint PUT:** `PUT /api/v1/platos/{id}`
@@ -691,7 +709,7 @@ Se realizaron pruebas funcionales desde Swagger para verificar:
 |----|-------------|
 | [#40](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/40) | Implementación de API REST de Pedido y consulta con cinco filtros. |
 | [#41](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/41) | Consulta de pedidos por plato con filtros adicionales. |
-| [#42](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/42) | GET para listar y consultar festivales por ID, POST para dar de alta y PATCH para desactivar. |
+| [#42](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/42) | GET para listar con estado y rango de fechas, consultar festivales por ID, POST para dar de alta y PATCH para desactivar. |
 | [#44](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/44) | PATCH para activar y DELETE para eliminar físicamente un festival. |
 | [#45](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/45) | API REST de Plato y pruebas automatizadas de rentabilidad. |
 | [#46](https://github.com/uli1s3s/TPGrupalOO2Hito2Grupo02/pull/46) | `UnidadVentaRestController` con GET de listado y GET con cinco filtros combinables. |
