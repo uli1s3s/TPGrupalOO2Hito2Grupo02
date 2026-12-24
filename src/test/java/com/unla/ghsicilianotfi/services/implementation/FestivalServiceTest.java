@@ -157,6 +157,76 @@ class FestivalServiceTest {
     }
 
     @Test
+    void filtrarCombinaEstadoYRangoDeFechas() {
+        Festival festival = new Festival();
+        festival.setIdFestival(1L);
+        festival.setNombre("Festival activo");
+        festival.setTemporada("2026");
+        festival.setFechaInicio(LocalDate.of(2026, 12, 10));
+        festival.setFechaFin(LocalDate.of(2026, 12, 20));
+        festival.setActivo(true);
+        festival.setCostos(List.of());
+        LocalDate desde = LocalDate.of(2026, 12, 1);
+        LocalDate hasta = LocalDate.of(2026, 12, 31);
+        when(festivalRepository.buscarConFiltros(true, desde, hasta))
+                .thenReturn(List.of(festival));
+
+        List<FestivalFormDTO> resultado =
+                festivalService.filtrar(true, desde, hasta);
+
+        assertEquals(1, resultado.size());
+        assertEquals("Festival activo", resultado.get(0).getNombre());
+        assertTrue(resultado.get(0).isActivo());
+        verify(festivalRepository).buscarConFiltros(true, desde, hasta);
+    }
+
+    @Test
+    void filtrarIncluyeActivosEInactivosCuandoOnlyActiveEsFalse() {
+        Festival activo = new Festival();
+        activo.setIdFestival(1L);
+        activo.setNombre("Festival activo");
+        activo.setTemporada("2026");
+        activo.setFechaInicio(LocalDate.of(2026, 12, 10));
+        activo.setFechaFin(LocalDate.of(2026, 12, 20));
+        activo.setActivo(true);
+        activo.setCostos(List.of());
+
+        Festival inactivo = new Festival();
+        inactivo.setIdFestival(2L);
+        inactivo.setNombre("Festival inactivo");
+        inactivo.setTemporada("2026");
+        inactivo.setFechaInicio(LocalDate.of(2026, 12, 10));
+        inactivo.setFechaFin(LocalDate.of(2026, 12, 20));
+        inactivo.setActivo(false);
+        inactivo.setCostos(List.of());
+
+        when(festivalRepository.buscarConFiltros(false, null, null))
+                .thenReturn(List.of(activo, inactivo));
+
+        List<FestivalFormDTO> resultado = festivalService.filtrar(false, null, null);
+
+        assertEquals(2, resultado.size());
+        assertTrue(resultado.get(0).isActivo());
+        assertFalse(resultado.get(1).isActivo());
+        verify(festivalRepository).buscarConFiltros(false, null, null);
+    }
+
+    @Test
+    void filtrarRechazaFechasInvertidas() {
+        LocalDate desde = LocalDate.of(2026, 12, 31);
+        LocalDate hasta = LocalDate.of(2026, 12, 1);
+
+        IllegalArgumentException error = assertThrows(
+                IllegalArgumentException.class,
+                () -> festivalService.filtrar(false, desde, hasta));
+
+        assertEquals(
+                "fechaDesde no puede ser mayor que fechaHasta",
+                error.getMessage());
+        verifyNoInteractions(festivalRepository);
+    }
+
+    @Test
     void listarFacturacionDevuelveLasFilasDelRanking() {
         FestivalFacturacionProjection fila = org.mockito.Mockito.mock(FestivalFacturacionProjection.class);
         when(fila.getIdFestival()).thenReturn(2L);

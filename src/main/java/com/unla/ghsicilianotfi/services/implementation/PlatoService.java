@@ -2,10 +2,12 @@ package com.unla.ghsicilianotfi.services.implementation;
 
 import com.unla.ghsicilianotfi.dtos.PlatoFormDTO;
 import com.unla.ghsicilianotfi.dtos.ReporteRentabilidadPlatoDTO;
+import com.unla.ghsicilianotfi.dtos.RankingPlatoDTO;
 import com.unla.ghsicilianotfi.entities.Plato;
 import com.unla.ghsicilianotfi.entities.UnidadVenta;
 import com.unla.ghsicilianotfi.repositories.IPlatoRepository;
 import com.unla.ghsicilianotfi.repositories.PlatoRentabilidadProjection;
+import com.unla.ghsicilianotfi.repositories.PlatoRankingProjection;
 import com.unla.ghsicilianotfi.services.IPlatoService;
 import com.unla.ghsicilianotfi.services.IUnidadVentaService;
 import org.springframework.stereotype.Service;
@@ -68,7 +70,7 @@ public class PlatoService implements IPlatoService {
             Long idUnidad) {
         if (desde != null && hasta != null && desde.isAfter(hasta)) {
             throw new IllegalArgumentException(
-                    "La fecha inicial no puede ser posterior a la fecha final.");
+                    "desde no puede ser mayor que hasta");
         }
         if (idUnidad != null && idUnidad <= 0) {
             throw new IllegalArgumentException(
@@ -79,6 +81,37 @@ public class PlatoService implements IPlatoService {
                 .stream()
                 .map(this::toReporteRentabilidad)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RankingPlatoDTO> consultarRankingVentasApi(
+            LocalDate desde,
+            LocalDate hasta,
+            Long idUnidad) {
+        if (desde != null && hasta != null && desde.isAfter(hasta)) {
+            throw new IllegalArgumentException(
+                    "desde no puede ser mayor que hasta");
+        }
+        if (idUnidad != null && idUnidad <= 0) {
+            throw new IllegalArgumentException(
+                    "El ID de la unidad debe ser positivo.");
+        }
+
+        List<PlatoRankingProjection> filas =
+                platoRepository.buscarRankingVentasApi(desde, hasta, idUnidad);
+        List<RankingPlatoDTO> resultado = new java.util.ArrayList<>();
+        for (int i = 0; i < filas.size(); i++) {
+            PlatoRankingProjection fila = filas.get(i);
+            resultado.add(new RankingPlatoDTO(
+                    i + 1,
+                    fila.getIdPlato(),
+                    fila.getNombre(),
+                    fila.getNombreUnidad(),
+                    fila.getCantidadVendida(),
+                    fila.getFacturacion()));
+        }
+        return resultado;
     }
 
     @Override

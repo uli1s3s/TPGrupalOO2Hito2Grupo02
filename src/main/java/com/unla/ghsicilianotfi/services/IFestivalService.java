@@ -3,6 +3,7 @@ package com.unla.ghsicilianotfi.services;
 import com.unla.ghsicilianotfi.dtos.FestivalFormDTO;
 import com.unla.ghsicilianotfi.dtos.ReporteFacturacionFestivalDTO;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -13,6 +14,8 @@ public interface IFestivalService {
     List<ReporteFacturacionFestivalDTO> listarFacturacion();
 
     List<FestivalFormDTO> listarActivos();
+
+    List<FestivalFormDTO> filtrar(boolean onlyActive, LocalDate fechaDesde, LocalDate fechaHasta);
 
     Optional<FestivalFormDTO> buscarPorId(Long id);
 

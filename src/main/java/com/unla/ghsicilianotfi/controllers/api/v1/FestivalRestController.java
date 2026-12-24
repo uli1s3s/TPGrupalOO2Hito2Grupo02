@@ -16,6 +16,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -27,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/v1/festivales")
@@ -42,7 +44,8 @@ public class FestivalRestController {
     @Operation(
             summary = "Listar festivales",
             description = "Obtiene los festivales registrados, incluyendo su estado, costos y unidades asociadas. "
-                    + "Se puede limitar el resultado a los activos con el parámetro soloActivos."
+                    + "Permite combinar los filtros opcionales onlyActive, fechaDesde y fechaHasta. "
+                    + "onlyActive=true devuelve solo activos; false devuelve activos e inactivos."
     )
     @ApiResponses(value = {
             @ApiResponse(
@@ -51,15 +54,24 @@ public class FestivalRestController {
                     content = @Content(array = @ArraySchema(
                             schema = @Schema(implementation = FestivalFormDTO.class)
                     ))
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "fechaDesde no puede ser mayor que fechaHasta"
             )
     })
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<FestivalFormDTO>> getFestivales(
-            @Parameter(description = "Si es true, devuelve solo los festivales activos", example = "false")
-            @RequestParam(name = "soloActivos", required = false, defaultValue = "false") boolean soloActivos) {
-        List<FestivalFormDTO> festivales = soloActivos
-                ? festivalService.listarActivos()
-                : festivalService.listar();
+            @Parameter(description = "Si es true devuelve solo festivales activos; false devuelve todos", example = "false")
+            @RequestParam(name = "onlyActive", defaultValue = "false") boolean onlyActive,
+            @Parameter(description = "Fecha inicial inclusiva del período", example = "2026-12-01")
+            @RequestParam(name = "fechaDesde", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
+            @Parameter(description = "Fecha final inclusiva del período", example = "2026-12-31")
+            @RequestParam(name = "fechaHasta", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta) {
+        List<FestivalFormDTO> festivales =
+                festivalService.filtrar(onlyActive, fechaDesde, fechaHasta);
         return ResponseEntity.ok(festivales);
     }
 
